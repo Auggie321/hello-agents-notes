@@ -1,0 +1,182 @@
+[
+  {
+    "input": "帮我查订单",
+    "expected_agent": "order_agent",
+    "expected_intent": "order"
+  },
+  {
+    "input": "我的订单到哪了",
+    "expected_agent": "order_agent",
+    "expected_intent": "order"
+  },
+  {
+    "input": "订单号 A12345 帮我看一下",
+    "expected_agent": "order_agent",
+    "expected_intent": "order"
+  },
+  {
+    "input": "为什么还没发货",
+    "expected_agent": "order_agent",
+    "expected_intent": "order"
+  },
+  {
+    "input": "物流信息更新了吗",
+    "expected_agent": "order_agent",
+    "expected_intent": "order"
+  },
+  {
+    "input": "快递什么时候送到",
+    "expected_agent": "order_agent",
+    "expected_intent": "order"
+  },
+  {
+    "input": "我想修改地址",
+    "expected_agent": "order_agent",
+    "expected_intent": "order"
+  },
+  {
+    "input": "包裹显示已签收但我没收到",
+    "expected_agent": "order_agent",
+    "expected_intent": "order"
+  },
+  {
+    "input": "配送进度帮忙看下",
+    "expected_agent": "order_agent",
+    "expected_intent": "order"
+  },
+  {
+    "input": "收货电话填错了",
+    "expected_agent": "order_agent",
+    "expected_intent": "order"
+  },
+  {
+    "input": "我要申请退款",
+    "expected_agent": "refund_agent",
+    "expected_intent": "refund"
+  },
+  {
+    "input": "退款什么时候到账",
+    "expected_agent": "refund_agent",
+    "expected_intent": "refund"
+  },
+  {
+    "input": "商品不想要了，能退货吗",
+    "expected_agent": "refund_agent",
+    "expected_intent": "refund"
+  },
+  {
+    "input": "怎么换货",
+    "expected_agent": "refund_agent",
+    "expected_intent": "refund"
+  },
+  {
+    "input": "取消订单后钱怎么退",
+    "expected_agent": "refund_agent",
+    "expected_intent": "refund"
+  },
+  {
+    "input": "七天无理由还能用吗",
+    "expected_agent": "refund_agent",
+    "expected_intent": "refund"
+  },
+  {
+    "input": "退钱一直没到账",
+    "expected_agent": "refund_agent",
+    "expected_intent": "refund"
+  },
+  {
+    "input": "退款失败了怎么办",
+    "expected_agent": "refund_agent",
+    "expected_intent": "refund"
+  },
+  {
+    "input": "退换流程是什么",
+    "expected_agent": "refund_agent",
+    "expected_intent": "refund"
+  },
+  {
+    "input": "商品有质量问题想退货",
+    "expected_agent": "refund_agent",
+    "expected_intent": "refund"
+  },
+  {
+    "input": "登录不上账号",
+    "expected_agent": "tech_agent",
+    "expected_intent": "technical_issue"
+  },
+  {
+    "input": "页面一直报错",
+    "expected_agent": "tech_agent",
+    "expected_intent": "technical_issue"
+  },
+  {
+    "input": "app 闪退打不开",
+    "expected_agent": "tech_agent",
+    "expected_intent": "technical_issue"
+  },
+  {
+    "input": "验证码收不到",
+    "expected_agent": "tech_agent",
+    "expected_intent": "technical_issue"
+  },
+  {
+    "input": "支付失败但银行卡扣款了",
+    "expected_agent": "tech_agent",
+    "expected_intent": "technical_issue"
+  },
+  {
+    "input": "接口返回 500 错误",
+    "expected_agent": "tech_agent",
+    "expected_intent": "technical_issue"
+  },
+  {
+    "input": "网站白屏卡住",
+    "expected_agent": "tech_agent",
+    "expected_intent": "technical_issue"
+  },
+  {
+    "input": "密码重置链接打不开",
+    "expected_agent": "tech_agent",
+    "expected_intent": "technical_issue"
+  },
+  {
+    "input": "系统异常请帮我处理",
+    "expected_agent": "tech_agent",
+    "expected_intent": "technical_issue"
+  },
+  {
+    "input": "API 调用一直超时",
+    "expected_agent": "tech_agent",
+    "expected_intent": "technical_issue"
+  },
+  {
+    "input": "你们几点上班",
+    "expected_agent": "fallback_agent",
+    "expected_intent": "fallback"
+  },
+  {
+    "input": "有没有优惠券",
+    "expected_agent": "fallback_agent",
+    "expected_intent": "fallback"
+  },
+  {
+    "input": "人工客服在哪里",
+    "expected_agent": "fallback_agent",
+    "expected_intent": "fallback"
+  },
+  {
+    "input": "谢谢",
+    "expected_agent": "fallback_agent",
+    "expected_intent": "fallback"
+  },
+  {
+    "input": "这个产品有几个颜色",
+    "expected_agent": "fallback_agent",
+    "expected_intent": "fallback"
+  },
+  {
+    "input": "发票怎么开",
+    "expected_agent": "fallback_agent",
+    "expected_intent": "fallback"
+  }
+]
