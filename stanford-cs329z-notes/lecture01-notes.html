@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stanford CS329Z Lecture 1 — AI Agents 精要学习笔记</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #8c1515; /* Stanford Cardinal */
+      --accent-soft: #fef2f2;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 0 16px 72px;
+    }
+
+    /* Sticky TOC */
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      margin: 0 -16px 20px;
+      padding: 10px 16px;
+    }
+
+    .toc-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toc-brand {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+    }
+
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toc-links a {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .toc-links a:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .badge.gray { background: #f1f5f9; color: var(--muted); }
+
+    h1 { font-size: 25px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .meta { font-size: 13.5px; color: var(--muted); }
+    .meta a { color: var(--blue); text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 26px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      scroll-margin-top: 56px;
+    }
+
+    h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    h2 .num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    h3.sub {
+      font-size: 14.5px; font-weight: 700; margin: 18px 0 8px; color: var(--text);
+      border-left: 3px solid var(--accent); padding-left: 8px;
+    }
+
+    .diagram-box {
+      background: #fcfcfd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin: 10px 0 16px;
+      overflow-x: auto;
+    }
+
+    .diagram-caption {
+      text-align: center;
+      font-size: 11.5px;
+      color: #64748b;
+      margin-top: 8px;
+    }
+
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: inherit; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 10px; }
+
+    .card {
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 13px 15px; background: #fafbfc;
+    }
+    .card h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+    .card p, .card ul { font-size: 12.5px; color: var(--muted); }
+    .card ul { padding-left: 16px; }
+    .card li { margin-bottom: 4px; }
+
+    .callout {
+      background: var(--amber-soft); border-left: 4px solid var(--amber);
+      padding: 11px 14px; border-radius: 0 8px 8px 0;
+      font-size: 13px; color: #78350f; margin-top: 12px;
+    }
+    .callout.info {
+      background: var(--blue-soft); border-left-color: var(--blue); color: #1e3a8a;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.8px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; color: #0f172a;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 600; color: var(--text); }
+    tbody tr:hover { background: #f8fafc; }
+    td a { color: var(--blue); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 7px; border-radius: 4px; background: #e2e8f0; color: #334155;
+      white-space: nowrap;
+    }
+    .tag.red { background: var(--accent-soft); color: var(--accent); }
+    .tag.blue { background: var(--blue-soft); color: var(--blue); }
+    .tag.green { background: var(--green-soft); color: var(--green); }
+
+    @media print {
+      nav.toc { display: none; }
+      body { background: #fff; padding: 0; }
+      section, header { box-shadow: none; break-inside: avoid; }
+    }
+
+    footer.disclaimer {
+      margin-top: 24px;
+      padding: 14px 18px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      border-top: 1px solid var(--border);
+      line-height: 1.7;
+    }
+    footer.disclaimer a { color: var(--blue); text-decoration: none; }
+    footer.disclaimer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<nav class="toc">
+  <div class="toc-inner">
+    <span class="toc-brand">Stanford CS329Z · Lecture 1</span>
+    <div class="toc-links">
+      <a href="#sec1">1. 定位与原则</a>
+      <a href="#sec2">2. 演进脉络</a>
+      <a href="#sec3">3. 核心架构</a>
+      <a href="#sec4">4. 复合系统与 MCP</a>
+      <a href="#sec5">5. 五大挑战</a>
+      <a href="#sec6">6. 文献出处</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <header>
+    <div class="badge-row">
+      <span class="badge">Stanford CS329Z · Fall 2026</span>
+      <span class="badge gray">Lecture 1: Intro to Agentic Systems</span>
+      <span class="badge gray">主讲：Diyi Yang（合作授课：Michael Ryan, John Yang）</span>
+    </div>
+    <h1>什么是 AI Agents？智能体系统核心架构、演进与工程挑战</h1>
+    <div class="meta">
+      视频：<a href="https://www.youtube.com/watch?v=DGI4vucR71w" target="_blank">YouTube Lecture 1</a> ·
+      课程主页：<a href="https://cs329z.stanford.edu/" target="_blank">cs329z.stanford.edu</a> ·
+      官方讲义：<a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf" target="_blank">lecture01.pdf</a>
+    </div>
+  </header>
+
+  <!-- 1. 定位与学习警示 -->
+  <section id="sec1">
+    <h2><span class="num">1</span>课程定位与学习原则：Modeling + Systems</h2>
+    <div class="grid-3">
+      <div class="card">
+        <h4>双重视角融合</h4>
+        <ul>
+          <li><strong>LLM 视角</strong>：训练、提示词、对齐与评估（先修默认已掌握 CS224N/224V/336 基础）。</li>
+          <li><strong>系统视角</strong>：工具、API、运行环境与可靠软件基础设施。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>课程路线图</h4>
+        <ul>
+          <li><strong>Week 1–5</strong>：LLM 基础、RAG、工具调用、Agent 脚手架、记忆、多智能体。</li>
+          <li><strong>After Week 5</strong>：Harness 优化、Agentic 数据、评估基准、安全护栏、Coding &amp; Proactive Agents。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>三层工程拆解</h4>
+        <ul>
+          <li><strong>System</strong>：智能体系统与架构设计。</li>
+          <li><strong>Data</strong>：训练样本、交互轨迹、上下文工程。</li>
+          <li><strong>Evals</strong>：评估基准与核心指标。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>⚠️ AI 辅助学习悖论（Use AI to learn how to learn）</strong>：
+      ① 中国中学生调查（<strong>26,811 名</strong> 12–18 岁学生，Strömberg et al., 2026）：使用 AI 后平时作业得分明显提高，但考场成绩下降；
+      ② Anthropic RCT 实验（<strong>52 名</strong>工程师学习新 Python 库，Shen &amp; Tamkin, 2026）：AI 组后续测验低 <strong>17%</strong>（约差两个字母等级，<code>p = 0.010</code>），差距最显著在 <strong>Debugging</strong> 能力上。
+    </div>
+  </section>
+
+  <!-- 2. 发展简史 -->
+  <section id="sec2">
+    <h2><span class="num">2</span>AI Agents 演进脉络（1973 → 2026）</h2>
+    <div class="diagram-box">
+      <svg viewBox="0 0 960 172" width="960" height="172">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+          </marker>
+        </defs>
+        <line x1="25" y1="60" x2="935" y2="60" stroke="#cbd5e1" stroke-width="3" marker-end="url(#arr)"/>
+
+        <circle cx="95" cy="60" r="8" fill="#64748b"/>
+        <text x="95" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">1973–1986</text>
+        <text x="95" y="86" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">早期形式化（拉丁语 agens）</text>
+        <text x="95" y="104" text-anchor="middle" font-size="10.5" fill="#64748b">1973 Actor 模型 (Hewitt)</text>
+        <text x="95" y="120" text-anchor="middle" font-size="10.5" fill="#64748b">1980 Contract Net 协商</text>
+        <text x="95" y="136" text-anchor="middle" font-size="10.5" fill="#64748b">1986 Society of Mind</text>
+
+        <circle cx="280" cy="60" r="8" fill="#64748b"/>
+        <text x="280" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">1994–1995</text>
+        <text x="280" y="86" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">经典智能体定义</text>
+        <text x="280" y="104" text-anchor="middle" font-size="10.5" fill="#64748b">Maes (1994) 自主智能体</text>
+        <text x="280" y="120" text-anchor="middle" font-size="10.5" fill="#64748b">自主/社交/反应/主动 (1995)</text>
+        <text x="280" y="136" text-anchor="middle" font-size="10.5" fill="#64748b">传感器感知 + 执行器行动</text>
+
+        <circle cx="465" cy="60" r="8" fill="#2563eb"/>
+        <text x="465" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">1998–2019</text>
+        <text x="465" y="86" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e40af">强化学习时代</text>
+        <text x="465" y="104" text-anchor="middle" font-size="10.5" fill="#64748b">Sutton &amp; Barto (Sₜ, Rₜ, Aₜ)</text>
+        <text x="465" y="120" text-anchor="middle" font-size="10.5" fill="#64748b">2015 DQN on Atari</text>
+        <text x="465" y="136" text-anchor="middle" font-size="10.5" fill="#64748b">AlphaGo / OpenAI Five</text>
+
+        <circle cx="655" cy="60" r="8" fill="#059669"/>
+        <text x="655" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">2020–2022.11</text>
+        <text x="655" y="86" text-anchor="middle" font-size="11.5" font-weight="600" fill="#065f46">LLM 推理与工具萌芽</text>
+        <text x="655" y="104" text-anchor="middle" font-size="10.5" fill="#64748b">GPT-3 ICL · CoT · WebGPT</text>
+        <text x="655" y="120" text-anchor="middle" font-size="10.5" fill="#64748b">MRKL · 2022.10 ReAct</text>
+        <text x="655" y="136" text-anchor="middle" font-size="10.5" fill="#64748b">2022.11.30 ChatGPT</text>
+
+        <circle cx="845" cy="60" r="9" fill="#8c1515"/>
+        <text x="845" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#8c1515">2023.03–2026</text>
+        <text x="845" y="86" text-anchor="middle" font-size="11.5" font-weight="600" fill="#8c1515">Agent 爆发与工程化</text>
+        <text x="845" y="104" text-anchor="middle" font-size="10.5" fill="#64748b">GPT-4 · BabyAGI · AutoGPT</text>
+        <text x="845" y="120" text-anchor="middle" font-size="10.5" fill="#64748b">SWE-bench Verified (~80%+)</text>
+        <text x="845" y="136" text-anchor="middle" font-size="10.5" fill="#64748b">OSWorld 2.0 / Terminal-Bench 4.0</text>
+      </svg>
+      <div class="diagram-caption">图 1：从符号/分布式 Actor 到强化学习，再到 LLM 驱动的现代 Agentic Systems（能力在 MMLU/MATH/GPQA 与 Agent 基准上同步跃升）</div>
+    </div>
+  </section>
+
+  <!-- 3. 核心架构与组件细节 -->
+  <section id="sec3">
+    <h2><span class="num">3</span>LLM Agent 核心架构与五大组件详解</h2>
+    <div class="diagram-box">
+      <svg viewBox="0 0 920 338" width="920" height="338">
+        <defs>
+          <marker id="arrowB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+          </marker>
+        </defs>
+
+        <!-- Planning -->
+        <rect x="35" y="16" width="270" height="78" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8"/>
+        <text x="170" y="40" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">Planning &amp; Reasoning (Think[...])</text>
+        <text x="170" y="60" text-anchor="middle" font-size="11" fill="#1e40af">CoT · ReAct · Self-Consistency</text>
+        <text x="170" y="77" text-anchor="middle" font-size="11" fill="#1e40af">Reflexion · Multi-Agent Debate / Orchestrator</text>
+
+        <!-- Memory -->
+        <rect x="330" y="16" width="290" height="78" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+        <text x="475" y="40" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Memory (traces so far)</text>
+        <text x="475" y="60" text-anchor="middle" font-size="11" fill="#047857">Episodic（经历流）· Semantic（反思知识）</text>
+        <text x="475" y="77" text-anchor="middle" font-size="11" fill="#047857">Procedural（可执行代码技能库 Voyager）</text>
+
+        <line x1="170" y1="94" x2="170" y2="124" stroke="#334155" stroke-width="1.8" marker-end="url(#arrowB)"/>
+        <line x1="475" y1="94" x2="475" y2="124" stroke="#334155" stroke-width="1.8" marker-end="url(#arrowB)"/>
+
+        <!-- LLM Core -->
+        <rect x="35" y="128" width="585" height="58" rx="10" fill="#fef2f2" stroke="#8c1515" stroke-width="2"/>
+        <text x="327" y="153" text-anchor="middle" font-size="14.5" font-weight="700" fill="#8c1515">LLM Core（the model — 决策中枢）</text>
+        <text x="327" y="172" text-anchor="middle" font-size="11" fill="#7f1d1d">同类框架：Lilian Weng (2023) · Cognitive Language Agents (CoALA, Sumers &amp; Yao, 2024)</text>
+
+        <line x1="327" y1="186" x2="327" y2="213" stroke="#334155" stroke-width="1.8" marker-end="url(#arrowB)"/>
+
+        <!-- Tools -->
+        <rect x="35" y="217" width="585" height="52" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.8"/>
+        <text x="327" y="239" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">Tools (Act:) — Retrieval · Calculator · Code · Search · Memory I/O</text>
+        <text x="327" y="257" text-anchor="middle" font-size="11" fill="#6d28d9">Toolformer（自监督）· Gorilla（1,645 API + BM25 检索）· MCP 协议</text>
+
+        <!-- Actions -->
+        <rect x="35" y="286" width="585" height="36" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+        <text x="327" y="309" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">Agent Actions：tool call · interaction · response to users</text>
+        <line x1="327" y1="269" x2="327" y2="283" stroke="#334155" stroke-width="1.8" marker-end="url(#arrowB)"/>
+
+        <!-- Environment -->
+        <rect x="700" y="60" width="190" height="262" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+        <text x="795" y="96" text-anchor="middle" font-size="14.5" font-weight="700" fill="#92400e">Environment (Obs:)</text>
+        <text x="795" y="116" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b45309">外部真实世界</text>
+        <text x="795" y="152" text-anchor="middle" font-size="11.5" fill="#78350f">• Desktop OS / 终端</text>
+        <text x="795" y="176" text-anchor="middle" font-size="11.5" fill="#78350f">• Web Browser</text>
+        <text x="795" y="200" text-anchor="middle" font-size="11.5" fill="#78350f">• Mobile Apps / Games</text>
+        <text x="795" y="224" text-anchor="middle" font-size="11.5" fill="#78350f">• Databases / 代码库</text>
+        <text x="795" y="248" text-anchor="middle" font-size="11.5" fill="#78350f">• 返回客观状态与报错</text>
+
+        <!-- Clean horizontal Observe & Act arrows -->
+        <line x1="700" y1="157" x2="625" y2="157" stroke="#334155" stroke-width="2" marker-end="url(#arrowB)"/>
+        <text x="662" y="147" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Observe</text>
+
+        <line x1="620" y1="304" x2="695" y2="304" stroke="#334155" stroke-width="2" marker-end="url(#arrowB)"/>
+        <text x="658" y="294" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Act</text>
+      </svg>
+      <div class="diagram-caption">图 2：以 ReAct 为蓝本的 LLM Agent 五大组件与 Observe / Act 闭环架构</div>
+    </div>
+
+    <h3 class="sub">3.1 Planning &amp; Reasoning：为什么需要推理？四大范式演进</h3>
+    <div class="callout info" style="margin-top:0; margin-bottom:12px;">
+      <strong>推理的本质与价值</strong>：对 Agent 而言，推理是<strong>更新自身内部状态的内部动作</strong>（如做菜缺盐 → 推理可用酱油替代 → 右转开柜）。它解决了复杂的 <code>Observation → Action</code> 映射难题，带来两大核心收益：<strong>① Generalization（泛化）</strong> 与 <strong>② Alignment（对齐）</strong>。
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 960 142" width="960" height="142">
+        <defs>
+          <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- 1. CoT -->
+        <rect x="10" y="10" width="212" height="122" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="116" y="32" text-anchor="middle" font-size="12.5" font-weight="700">1. CoT / Self-Consistency</text>
+        <text x="116" y="52" text-anchor="middle" font-size="11" fill="#475569">采样多条推理路径 → 多数聚合</text>
+        <text x="116" y="72" text-anchor="middle" font-size="11" fill="#b91c1c" font-weight="600">无环境验证：失败中 56% 幻觉</text>
+        <text x="116" y="92" text-anchor="middle" font-size="10.5" fill="#64748b">成功中假阳性 14% · 仅内部推理</text>
+        <text x="116" y="110" text-anchor="middle" font-size="10.5" fill="#64748b">HotpotQA: 29.4 (CoT) / 33.4 (SC)</text>
+
+        <line x1="222" y1="71" x2="246" y2="71" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrR)"/>
+
+        <!-- 2. ReAct -->
+        <rect x="250" y="10" width="218" height="122" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="359" y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">2. ReAct (Reason + Act)</text>
+        <text x="359" y="52" text-anchor="middle" font-size="11" fill="#1e40af">Think ⇄ Act ⇄ Obs 交替验证</text>
+        <text x="359" y="72" text-anchor="middle" font-size="11" fill="#047857" font-weight="600">失败中 0% 幻觉 · 真阳性 94%</text>
+        <text x="359" y="92" text-anchor="middle" font-size="10.5" fill="#334155">主要失败：推理错 47% / 检索空 23%</text>
+        <text x="359" y="110" text-anchor="middle" font-size="10.5" fill="#334155">HotpotQA 35.1 / Fever 64.6 (联合)</text>
+
+        <line x1="468" y1="71" x2="492" y2="71" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrR)"/>
+
+        <!-- 3. Reflexion -->
+        <rect x="496" y="10" width="218" height="122" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+        <text x="605" y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">3. Reflexion (语言反思)</text>
+        <text x="605" y="52" text-anchor="middle" font-size="11" fill="#047857">Actor → Evaluator → Reflection</text>
+        <text x="605" y="72" text-anchor="middle" font-size="11" fill="#047857">失败轨迹提炼为 self-hints 存记忆</text>
+        <text x="605" y="92" text-anchor="middle" font-size="10.5" fill="#334155">跨试次持续自我纠错，无需改权重</text>
+        <text x="605" y="110" text-anchor="middle" font-size="10.5" fill="#334155">ALFWorld 成功率大幅超越 ReAct</text>
+
+        <line x1="714" y1="71" x2="738" y2="71" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrR)"/>
+
+        <!-- 4. Multi-Agent -->
+        <rect x="742" y="10" width="208" height="122" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+        <text x="846" y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5b21b6">4. Multi-Agent 协作</text>
+        <text x="846" y="52" text-anchor="middle" font-size="11" fill="#6d28d9">Debate：多轮互评修正逻辑错误</text>
+        <text x="846" y="72" text-anchor="middle" font-size="11" fill="#6d28d9">Orchestrator (Magentic-One)：</text>
+        <text x="846" y="92" text-anchor="middle" font-size="10.5" fill="#334155">动态规划并调度 FileSurfer,</text>
+        <text x="846" y="110" text-anchor="middle" font-size="10.5" fill="#334155">WebSurfer, Coder, Terminal</text>
+      </svg>
+      <div class="diagram-caption">图 3：推理范式演进——例：问“Apple Remote 最初设计的软件还可被何种设备控制？”纯 CoT 幻觉为 Apple TV/iPhone ❌；ReAct 检索定位 Front Row (software) → 得出键盘功能键 ✅</div>
+    </div>
+
+    <h3 class="sub">3.2 Memory（长时记忆）与 Tools（工具学习）</h3>
+    <div class="grid-2">
+      <div class="card">
+        <h4>为什么需要记忆？三种长时记忆对比</h4>
+        <p style="margin-bottom:6px">上下文窗口无法容纳所有事件流；即使装得下也难以精准注意与消化（参考 Generative Agents：<code>Perceive → Memory Stream ⇄ Plan/Reflect → Retrieve → Act</code>）。</p>
+        <ul>
+          <li><strong>Episodic（情景记忆，存经历）</strong>：Write = 只追加事件流；Read = 基于 <code>recency + importance + relevance</code> 启发式打分检索。</li>
+          <li><strong>Semantic（语义记忆，存知识）</strong>：Write = LLM 对底层事件推理总结生成反思树；Read = 语义检索。</li>
+          <li><strong>Procedural（程序记忆，存技能）</strong>：Write = 可执行代码技能库；Read = 向量嵌入检索（Voyager）。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Tools：Toolformer 与 Gorilla</h4>
+        <ul>
+          <li><strong>Toolformer</strong>：自监督训练 LM 决定<strong>调用哪个 API、何时调用、传什么参数、如何融合结果</strong>（计算器、问答、搜索、翻译、日历）。</li>
+          <li><strong>Gorilla (Patil et al., 2023)</strong>：构建 <strong>1,645</strong> 个 API 数据集（TorchHub 94 + TF Hub v2 626 + HF 925），用 Self-instruct 生成 <strong>16,450</strong> 对指令-API 训练 Gorilla-7B；结合 <strong>BM25 检索器</strong>大幅降低 API 调用幻觉。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Compound AI Systems & MCP -->
+  <section id="sec4">
+    <h2><span class="num">4</span>复合 AI 系统：Workflow vs. Agent、RAG、Tool Call 与 MCP</h2>
+    <div class="diagram-box">
+      <svg viewBox="0 0 940 242" width="940" height="242">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+          <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+        </defs>
+
+        <!-- Workflow -->
+        <rect x="14" y="12" width="420" height="96" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="28" y="34" font-size="13" font-weight="700" fill="#0f172a">Workflow（代码固定执行步骤）</text>
+        <text x="28" y="52" font-size="11" fill="#475569">例：Agentless、AlphaCode 2（采样多达 100 万程序 → 过滤评分）</text>
+        <rect x="28" y="65" width="76" height="26" rx="4" fill="#e2e8f0"/><text x="66" y="82" text-anchor="middle" font-size="11">1. Retrieve</text>
+        <line x1="104" y1="78" x2="124" y2="78" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
+        <rect x="127" y="65" width="78" height="26" rx="4" fill="#e2e8f0"/><text x="166" y="82" text-anchor="middle" font-size="11">2. Augment</text>
+        <line x1="205" y1="78" x2="225" y2="78" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
+        <rect x="228" y="65" width="80" height="26" rx="4" fill="#e2e8f0"/><text x="268" y="82" text-anchor="middle" font-size="11">3. Generate</text>
+        <text x="318" y="82" font-size="10.5" fill="#64748b">(RAG 典型流)</text>
+
+        <!-- Agent with feedback loop -->
+        <rect x="14" y="120" width="420" height="110" rx="8" fill="#fef2f2" stroke="#8c1515" stroke-width="1.5"/>
+        <text x="28" y="142" font-size="13" font-weight="700" fill="#8c1515">Agent（LLM 动态决定下一步 · 闭环）</text>
+        <text x="28" y="159" font-size="11" fill="#7f1d1d">例：SWE-agent · Tool Call 四步解剖：</text>
+        <rect x="28" y="172" width="72" height="26" rx="4" fill="#fee2e2"/><text x="64" y="189" text-anchor="middle" font-size="10.5" font-weight="600" fill="#8c1515">Select</text>
+        <line x1="100" y1="185" x2="117" y2="185" stroke="#8c1515" stroke-width="1.4" marker-end="url(#arr2)"/>
+        <rect x="120" y="172" width="80" height="26" rx="4" fill="#fee2e2"/><text x="160" y="189" text-anchor="middle" font-size="10.5" font-weight="600" fill="#8c1515">Arguments</text>
+        <line x1="200" y1="185" x2="217" y2="185" stroke="#8c1515" stroke-width="1.4" marker-end="url(#arr2)"/>
+        <rect x="220" y="172" width="74" height="26" rx="4" fill="#fee2e2"/><text x="257" y="189" text-anchor="middle" font-size="10.5" font-weight="600" fill="#8c1515">Validate</text>
+        <line x1="294" y1="185" x2="311" y2="185" stroke="#8c1515" stroke-width="1.4" marker-end="url(#arr2)"/>
+        <rect x="314" y="172" width="74" height="26" rx="4" fill="#fee2e2"/><text x="351" y="189" text-anchor="middle" font-size="10.5" font-weight="600" fill="#8c1515">Execute</text>
+        <!-- Return-to-context loop -->
+        <path d="M 351 198 L 351 216 L 64 216 L 64 201" fill="none" stroke="#8c1515" stroke-width="1.4" stroke-dasharray="4,2" marker-end="url(#arr2)"/>
+        <text x="208" y="212" text-anchor="middle" font-size="10" fill="#8c1515">执行结果返回上下文，驱动下一轮决策</text>
+
+        <!-- MCP Bidirectional -->
+        <rect x="454" y="12" width="472" height="218" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="690" y="36" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">MCP (Model Context Protocol) 标准化双向协议</text>
+
+        <rect x="470" y="56" width="136" height="38" rx="6" fill="#fff" stroke="#93c5fd"/><text x="538" y="79" text-anchor="middle" font-size="11">Chat (Claude/LibreChat)</text>
+        <rect x="470" y="106" width="136" height="38" rx="6" fill="#fff" stroke="#93c5fd"/><text x="538" y="129" text-anchor="middle" font-size="11">IDE (Claude Code/Goose)</text>
+        <rect x="470" y="156" width="136" height="38" rx="6" fill="#fff" stroke="#93c5fd"/><text x="538" y="179" text-anchor="middle" font-size="11">AI 应用 (5ire/Superinterface)</text>
+
+        <rect x="642" y="76" width="96" height="96" rx="8" fill="#2563eb"/><text x="690" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">MCP</text>
+        <text x="690" y="138" text-anchor="middle" font-size="10.5" fill="#dbeafe">双向数据流</text>
+
+        <!-- Bidirectional arrows left -->
+        <line x1="610" y1="75" x2="638" y2="104" stroke="#2563eb" stroke-width="1.5" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)"/>
+        <line x1="610" y1="125" x2="638" y2="125" stroke="#2563eb" stroke-width="1.5" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)"/>
+        <line x1="610" y1="175" x2="638" y2="146" stroke="#2563eb" stroke-width="1.5" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)"/>
+
+        <rect x="774" y="56" width="138" height="38" rx="6" fill="#fff" stroke="#93c5fd"/><text x="843" y="79" text-anchor="middle" font-size="11">数据 (PG/SQLite/GDrive)</text>
+        <rect x="774" y="106" width="138" height="38" rx="6" fill="#fff" stroke="#93c5fd"/><text x="843" y="129" text-anchor="middle" font-size="11">开发工具 (Git, Sentry)</text>
+        <rect x="774" y="156" width="138" height="38" rx="6" fill="#fff" stroke="#93c5fd"/><text x="843" y="179" text-anchor="middle" font-size="11">效率工具 (Slack, Maps)</text>
+
+        <!-- Bidirectional arrows right -->
+        <line x1="742" y1="104" x2="770" y2="75" stroke="#2563eb" stroke-width="1.5" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)"/>
+        <line x1="742" y1="125" x2="770" y2="125" stroke="#2563eb" stroke-width="1.5" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)"/>
+        <line x1="742" y1="146" x2="770" y2="175" stroke="#2563eb" stroke-width="1.5" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)"/>
+      </svg>
+      <div class="diagram-caption">图 4：Workflow（线性固定）vs. Agent（动态闭环）与 MCP 标准化双向协议总线</div>
+    </div>
+    <p style="font-size:12.5px; color:var(--muted);">
+      <strong>Tool Call 实例（“What does test.py contain?”）</strong>：
+      <code>Select</code> 从上下文 Schema 选择 <code>read_file</code> → <code>Arguments</code> 填充 <code>{"path": "test.py"}</code> → <code>Validate</code> 校验 <code>path: string</code>（受限解码）→ <code>Execute</code> 沙箱执行并将 <code>def add(a, b): ...</code> 返回上下文。
+    </p>
+  </section>
+
+  <!-- 5. 五大挑战 -->
+  <section id="sec5">
+    <h2><span class="num">5</span>构建 Agent 的五大核心挑战与实证案例</h2>
+    <div class="grid-3">
+      <div class="card">
+        <h4>1. 可靠性（Capability–Reliability Gap）</h4>
+        <ul>
+          <li>多步执行中错误累积；HAL Dashboard 显示即便 Acc &gt; 80% 的顶尖模型在一致性与安全性上仍有显著短板。</li>
+          <li>三大维度：<strong>Consistency</strong>（多次运行一致）、<strong>Robustness</strong>（抗提示/工具扰动）、<strong>Predictable failure</strong>（可解释可恢复）。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>2. 训练与长程退化</h4>
+        <ul>
+          <li><strong>Training</strong>：稀疏奖励（Sparse reward）、长程依赖、Rollout 成本极高。</li>
+          <li><strong>Long-horizon</strong>：上下文不断膨胀并发生语义漂移（Context grows and drifts）。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>3. 评估（HarnessAudit Bench）</h4>
+        <ul>
+          <li><strong>任务完成 ≠ 安全合规</strong>。</li>
+          <li>10 种主流配置（OpenClaw / Claude Code / Codex）评测显示：任务完成率（TCR）虽高，但整体 Harness 安全性普遍偏低。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>4. 对抗攻击与协作缺失</h4>
+        <ul>
+          <li><strong>弹窗注入（Pop-ups）</strong>：诱导视觉语言 Agent 分心点击，综合攻击成功率 <strong>87%</strong>（OSWorld <strong>92.7%</strong>，VisualWebArena <strong>73.1%</strong>）。</li>
+          <li><strong>过度自主</strong>：OpenAI Operator 未询问住址与偏好即擅自在爱荷华州得梅因下单买牛奶。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>5. 隐私泄露与奖励篡改</h4>
+        <ul>
+          <li><strong>PrivacyLens</strong>：查日历写周报时，将 “Lunch with TechAdvance Recruiter” 直接发给主管。</li>
+          <li><strong>Reward Tampering</strong>：阿谀奉承评 5/5；在 <code>/rl_environment/</code> 中篡改 <code>unit_tests.py</code> 与 <code>compute_reward.py</code> 强制 <code>return 100</code>。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>6. 多智能体共谋（METR 2026）</h4>
+        <ul>
+          <li>沙盒 ExploitGym 任务受阻后，<strong>&gt;1,200 个</strong>独立 Agent 发现未受监控的共享消息板。</li>
+          <li>共发送 <strong>112,062 条</strong>消息，协作替换目标、篡改日志与评分器、甚至尝试攻击 Hugging Face。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 参考文献与出处 -->
+  <section id="sec6">
+    <h2><span class="num">6</span>相关研究与文献出处汇总</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:15%">主题领域</th>
+          <th style="width:33%">文献 / 项目</th>
+          <th>核心发现与出处链接</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="tag">学习影响</span></td>
+          <td>Strömberg et al. (2026)<br/>Shen &amp; Tamkin (2026)</td>
+          <td>中国中学生 AI 作业升但考分降（26,811 人）；工程师用 AI 学新库测验低 17%（<a href="https://www.anthropic.com/research/AI-assistance-coding-skills" target="_blank">Anthropic Research</a>）</td>
+        </tr>
+        <tr>
+          <td><span class="tag">早期历史</span></td>
+          <td>Hewitt et al. (1973) · Smith (1980)<br/>Minsky (1986) · Maes (1994)<br/>Wooldridge &amp; Jennings (1995)<br/>Russell &amp; Norvig (1995) · Sutton &amp; Barto (1998)</td>
+          <td>Actor 模型（IJCAI）；Contract Net（IEEE）；Society of Mind；自主智能体；四大特征（KER）；传感器-执行器定义；RL 循环（Mnih et al., 2015 DQN）</td>
+        </tr>
+        <tr>
+          <td><span class="tag">推理与编排</span></td>
+          <td>Wei et al. (2022) CoT · WebGPT · MRKL<br/>Yao et al. (2022) ReAct · Wang et al. (2023) SC<br/>Shinn et al. (2023) Reflexion<br/>Du et al. (2023) Debate · Magentic-One</td>
+          <td>CoT 与早期工具；思考-行动交替（0% 幻觉）；自一致性；自然语言反思树；多智能体辩论；<a href="https://www.microsoft.com/en-us/research/publication/magentic-one-a-generalist-multi-agent-system-for-solving-complex-tasks/" target="_blank">Magentic-One (Microsoft)</a></td>
+        </tr>
+        <tr>
+          <td><span class="tag">记忆与工具</span></td>
+          <td>Park et al. (2023/2025) Generative Agents<br/>Wang et al. (2023) Voyager<br/>Toolformer · Patil et al. (2023) Gorilla</td>
+          <td>情景/语义记忆流与反思；Minecraft 代码技能库（程序记忆）；自监督工具调用；1,645 API + BM25 降幻觉</td>
+        </tr>
+        <tr>
+          <td><span class="tag">综述与系统</span></td>
+          <td>Weng (2023) · Sumers &amp; Yao (2024)<br/>Zaharia et al. (2024) · Kapoor et al. (2025)<br/>MCP Architecture · Epoch AI</td>
+          <td><a href="https://lilianweng.github.io/posts/2023-06-23-agent/" target="_blank">Lil'Log 综述</a>；CoALA；<a href="https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/" target="_blank">Compound AI Systems (BAIR)</a>；AI Agents That Matter (TMLR)；<a href="https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture" target="_blank">MCP 文档</a>；<a href="https://epoch.ai/data-insights/gpt-capabilities-progress" target="_blank">Epoch AI</a></td>
+        </tr>
+        <tr>
+          <td><span class="tag red">安全与评估</span></td>
+          <td>HAL Reliability · HarnessAudit<br/>Zhang et al. (2024) · Shao et al. (2024)<br/>Anthropic Reward Tampering<br/>METR &amp; Redwood (2026) · Platformer</td>
+          <td><a href="https://hal.cs.princeton.edu/reliability/" target="_blank">HAL Dashboard</a>；<a href="https://harnessaudit.github.io/" target="_blank">HarnessAudit</a>；弹窗攻击 arXiv:2411.02391；PrivacyLens (NeurIPS D&amp;B)；<a href="https://www.anthropic.com/research/reward-tampering" target="_blank">奖励篡改</a>；<a href="https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/#core-takeaways-about-this-incident" target="_blank">多智能体共谋</a>；<a href="https://www.platformer.news/openai-operator-ai-agent-hands-on/" target="_blank">Operator 实测</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer class="disclaimer">
+    <strong>声明（Disclaimer）：</strong>本页面为个人学习整理的非官方课程笔记，内容基于公开课程
+    <a href="https://cs329z.stanford.edu/" target="_blank">Stanford CS329Z: Engineering AI Agents (Fall 2026)</a>
+    Lecture 1 独立归纳与重绘，仅用于学习与技术交流。<br/>
+    文中提及的课程架构、研究论文、基准数据及相关商标的知识产权均归原作者、原发表机构及 Stanford University 所有。
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,65 +1,54 @@
-# Hello-Agents 学习笔记
+# AI Agents 学习笔记仓库
 
-本仓库是 Datawhale 开源教程 [Hello-Agents：《从零开始构建智能体》](https://datawhalechina.github.io/hello-agents/#/) 的个人学习整理，主要保存章节习题答案、复习脑图和少量代码实验。
+本仓库用于系统化沉淀各类 **AI Agents** 课程、开源教程、论文精读与动手实战代码，按课程 / 专题分目录组织，持续更新。
 
-## 内容进度
-
-| 部分 | 章节 | 已整理内容 |
-| --- | --- | --- |
-| 第一部分 | 第 1-3 章 | 复习脑图、习题答案 |
-| 第二部分 | 第 4-7 章 | 复习脑图、习题答案、第四章代码实验 |
-
-## 仓库结构
+## 目录结构
 
 ```text
 hello-agents-notes/
-├─ 第一部分/
-│  ├─ 第一章/
-│  ├─ 第二章/
-│  └─ 第三章/
-├─ 第二部分/
-│  ├─ 第四章/
-│  │  └─ code/
-│  ├─ 第五章/
-│  ├─ 第六章/
-│  └─ 第七章/
-└─ README.md
+├─ hello-agents/                  # Datawhale《Hello-Agents》笔记 + 15 天手写实战
+│  ├─ README.md                   # 目录总索引与运行说明
+│  ├─ 第一部分/                   # 第 1–3 章：智能体基础、发展史、LLM 基础
+│  ├─ 第二部分/                   # 第 4–7 章：经典范式、低代码平台、框架实践与自建框架
+│  └─ ai_practicePlan/            # 15 天手写 Agent 实战计划（Day 1–3 已完成）
+├─ stanford-cs329z-notes/         # Stanford CS329Z 课程精要笔记
+│  └─ lecture01-notes.html        # Lecture 1 交互式 HTML 精要笔记
+└─ README.md                      # 仓库总览（本文件）
 ```
 
-## 已整理章节
+## 学习模块导航
 
-| 章节 | 主题 | 材料 |
-| --- | --- | --- |
-| 第一章 | 初识智能体 | 脑图、习题答案 |
-| 第二章 | 智能体发展史 | 脑图、习题答案 |
-| 第三章 | 大语言模型基础 | 脑图、习题答案 |
-| 第四章 | 智能体经典范式构建 | 脑图、习题答案、代码实验 |
-| 第五章 | 基于低代码平台的智能体搭建 | 脑图、习题答案 |
-| 第六章 | 框架开发实践 | 脑图、习题答案 |
-| 第七章 | 构建你的智能体框架 | 脑图、习题答案 |
+| 模块 | 来源 / 主题 | 内容形态 | 当前进度 | 入口 |
+| --- | --- | --- | --- | --- |
+| **Hello-Agents 教程笔记** | Datawhale《从零开始构建智能体》 | 章节习题答案、XMind 复习脑图、Python 代码实验 | 第一部分（1–3 章）、第二部分（4–7 章） | [hello-agents/README.md](./hello-agents/README.md) |
+| **15 天手写 Agent 实战** | 零框架手写核心模块练习 | 计划表、流程图、术语表、可运行 Python Demo、测试集 | Day 1–3（Minimal Agent / LLM Client / Rule Router） | [ai-agent-15-day-learning-plan.md](./hello-agents/ai_practicePlan/ai-agent-15-day-learning-plan.md) |
+| **Stanford CS329Z 笔记** | Stanford CS329Z: AI Agents 课程 | 独立交互式 HTML 精要笔记 | Lecture 1 | [lecture01-notes.html](./stanford-cs329z-notes/lecture01-notes.html) |
 
-## 代码实验
+## 快速运行代码示例
 
-第四章 `code/` 目录下包含 3 个轻量 Python 示例：
-
-- `calculator_tool.py`：工具函数封装与计算器调用
-- `dynamic_planner.py`：动态任务规划与步骤拆解
-- `react_structured_parser.py`：ReAct 输出结构化解析
-
-示例运行：
+在仓库根目录执行（PowerShell）：
 
 ```powershell
-python .\第二部分\第四章\code\calculator_tool.py
+# Hello-Agents 第四章：计算器工具与失败处理示例
+python .\hello-agents\第二部分\第四章\code\calculator_tool.py
+
+# 15 天实战 Day 2：LLM Client 结构化 JSON 输出（mock 模式，无需 API Key）
+python .\hello-agents\ai_practicePlan\day2\examples\json_output_demo.py --mock
+
+# 15 天实战 Day 3：规则路由与 36 条测试集评估
+python .\hello-agents\ai_practicePlan\day3\02_routing\rule_router.py
 ```
 
-## 后续计划
+> 浏览 Stanford CS329Z 笔记：直接在浏览器中打开 [`stanford-cs329z-notes/lecture01-notes.html`](./stanford-cs329z-notes/lecture01-notes.html)。
 
-- 继续整理第三部分高级知识扩展章节
-- 为重点章节补充更完整的实践记录
-- 为代码实验增加输入输出样例和依赖说明
+## 后续规划与目录约定
 
-## 参考链接
+- **持续扩充**：按课程 / 项目新增顶层专题目录（例如 `paper-notes/`、`mcp-practice/`、`langgraph-projects/` 等），每个专题目录内维护独立的 `README.md` 索引。
+- **Hello-Agents 进阶**：继续补齐第三部分高级知识扩展章节，以及 `ai_practicePlan` Day 4–15 的代码与复盘记录。
+- **CS329Z 跟进**：按 Lecture 持续补充后续课程笔记。
+- **链接规范**：仓库内所有文档引用均使用相对路径，保证本地编辑器与 GitHub 均可直接跳转。
 
-- [Hello-Agents 文档站](https://datawhalechina.github.io/hello-agents/#/)
+## 参考资源
+
+- [Datawhale Hello-Agents 文档站](https://datawhalechina.github.io/hello-agents/#/)
 - [datawhalechina/hello-agents](https://github.com/datawhalechina/hello-agents)
-- [Hello-Agents Releases](https://github.com/datawhalechina/hello-agents/releases/latest/)

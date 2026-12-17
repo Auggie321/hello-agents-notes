@@ -8,6 +8,7 @@
 - `examples/json_output_demo.py`: 演示 JSON 输出和 Routing 决策格式
 - `docs/llm_call_flow_notes.md`: LLM 调用流程笔记
 - `docs/routing_notes.md`: Routing 学习笔记
+- `docs/temperature_notes.md`: Temperature 参数调优笔记
 - `docs/references.md`: 参考资料和阅读顺序
 
 ## 快速运行
@@ -18,16 +19,16 @@
 python examples/json_output_demo.py --mock
 ```
 
-真实模型调用：
+真实模型调用（PowerShell）：
 
-```bash
+```powershell
 $env:OPENAI_API_KEY="你的 API Key"
 python examples/json_output_demo.py
 ```
 
-可选环境变量：
+可选环境变量（PowerShell）：
 
-```bash
+```powershell
 $env:LLM_MODEL="gpt-4.1-mini"
 $env:LLM_BASE_URL="https://api.openai.com/v1"
 $env:LLM_TIMEOUT_SECONDS="30"

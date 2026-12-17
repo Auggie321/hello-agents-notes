@@ -115,10 +115,16 @@ Confidence 是置信度，表示系统对当前路由结果的把握程度。
 
 ## 运行方式
 
-在项目根目录执行：
+在 `day3` 目录下执行：
 
-```bash
+```powershell
 python 02_routing/rule_router.py
+```
+
+或在仓库根目录执行：
+
+```powershell
+python .\hello-agents\ai_practicePlan\day3\02_routing\rule_router.py
 ```
 
 如果 `router_cases.json` 存在，脚本会自动跑测试集并输出 JSON 报告。
