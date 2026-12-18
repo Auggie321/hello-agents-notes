@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stanford CS329Z Lecture 2 — LLMs for Agent Builders &amp; Context Engineering 学习笔记</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #8c1515; /* Stanford Cardinal */
+      --accent-soft: #fef2f2;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 0 16px 72px;
+    }
+
+    /* Sticky TOC */
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      margin: 0 -16px 22px;
+      padding: 10px 16px;
+    }
+
+    .toc-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toc-brand {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+    }
+
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .toc-links a {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .toc-links a:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .container { max-width: 1060px; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .badge.gray { background: #f1f5f9; color: var(--muted); }
+
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .meta { font-size: 13px; color: var(--muted); }
+    .meta a { color: var(--blue); text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      scroll-margin-top: 58px;
+    }
+
+    h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 6px;
+      display: flex; align-items: center; gap: 9px;
+    }
+    h2 .num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .sec-lead {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    h3.sub {
+      font-size: 14.5px; font-weight: 700; margin: 20px 0 8px; color: var(--text);
+      border-left: 3px solid var(--accent); padding-left: 9px;
+    }
+
+    p.body-text {
+      font-size: 13px;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+
+    .diagram-box {
+      background: #fcfcfd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin: 12px 0 16px;
+      overflow-x: auto;
+    }
+
+    .diagram-caption {
+      text-align: center;
+      font-size: 11.5px;
+      color: #64748b;
+      margin-top: 8px;
+    }
+
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: inherit; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin: 10px 0 14px; }
+
+    .panel {
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px 16px; background: #fafbfc;
+    }
+    .panel h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 7px; color: var(--text); }
+    .panel p, .panel ul { font-size: 12.5px; color: var(--muted); }
+    .panel ul { padding-left: 16px; }
+    .panel li { margin-bottom: 5px; }
+
+    /* Ordered principles list (cleaner than scattered cards) */
+    ol.principles {
+      list-style: none;
+      counter-reset: item;
+      margin: 10px 0 14px;
+    }
+    ol.principles li {
+      counter-increment: item;
+      position: relative;
+      padding: 10px 14px 10px 44px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafbfc;
+      font-size: 12.8px;
+      color: #334155;
+    }
+    ol.principles li::before {
+      content: counter(item);
+      position: absolute;
+      left: 13px;
+      top: 11px;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Unified Takeaway Box at end of each section */
+    .takeaway {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      padding: 11px 15px;
+      border-radius: 0 8px 8px 0;
+      font-size: 12.8px;
+      color: #78350f;
+      margin-top: 16px;
+    }
+    .takeaway.green {
+      background: var(--green-soft);
+      border-left-color: var(--green);
+      color: #065f46;
+    }
+
+    .formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      color: #0f172a;
+      overflow-x: auto;
+    }
+
+    pre.code-block {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      line-height: 1.55;
+      margin: 8px 0;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.8px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; color: #0f172a;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 10px 0 14px; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 600; color: var(--text); }
+    tbody tr:hover { background: #f8fafc; }
+    td a { color: var(--blue); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 7px; border-radius: 4px; background: #e2e8f0; color: #334155;
+      white-space: nowrap;
+    }
+    .tag.red { background: var(--accent-soft); color: var(--accent); }
+    .tag.blue { background: var(--blue-soft); color: var(--blue); }
+    .tag.green { background: var(--green-soft); color: var(--green); }
+    .tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .tag.amber { background: var(--amber-soft); color: #b45309; }
+
+    @media print {
+      nav.toc { display: none; }
+      body { background: #fff; padding: 0; }
+      section, header { box-shadow: none; break-inside: avoid; }
+    }
+
+    footer.disclaimer {
+      margin-top: 24px;
+      padding: 14px 18px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      border-top: 1px solid var(--border);
+      line-height: 1.7;
+    }
+    footer.disclaimer a { color: var(--blue); text-decoration: none; }
+    footer.disclaimer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<nav class="toc">
+  <div class="toc-inner">
+    <span class="toc-brand">Stanford CS329Z · Lecture 2</span>
+    <div class="toc-links">
+      <a href="#sec0">全课主线</a>
+      <a href="#sec1">1. 本质与采样</a>
+      <a href="#sec2">2. 架构与注意力</a>
+      <a href="#sec3">3. 训练流水线</a>
+      <a href="#sec4">4. 推理与扩展</a>
+      <a href="#sec5">5. Agent 工程落地</a>
+      <a href="#sec6">6. 文献速查</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <header>
+    <div class="badge-row">
+      <span class="badge">Stanford CS329Z · Fall 2026</span>
+      <span class="badge gray">Lecture 2: LLMs for Agent Builders &amp; Context Engineering</span>
+      <span class="badge gray">主讲：Michael Ryan（合作授课：Diyi Yang, John Yang）</span>
+    </div>
+    <h1>面向 Agent 构建者的 LLM 核心原理与上下文工程</h1>
+    <div class="meta">
+      视频：<a href="https://www.youtube.com/watch?v=Vr1NzH8bT44" target="_blank">YouTube Lecture 2（78 分钟）</a> ·
+      课程主页：<a href="https://cs329z.stanford.edu/" target="_blank">cs329z.stanford.edu</a> ·
+      官方讲义：<a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf" target="_blank">lecture02.pdf（176 页）</a>
+    </div>
+  </header>
+
+  <!-- 0. 全课主线总览 -->
+  <section id="sec0">
+    <h2><span class="num">0</span>一表看懂全课主线：底层决策 ➔ 系统局限 ➔ Agent 工程对策</h2>
+    <p class="sec-lead">
+      本讲的核心逻辑并非孤立介绍模型细节，而是回答一个工程问题：<strong>LLM 在底层（架构 / 训练 / 推理）做了哪些关键设计？这些设计带来了什么固有局限？Agent 构建者又该如何借力或规避？</strong>
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:16%">模块</th>
+          <th style="width:27%">LLM 底层核心设计</th>
+          <th style="width:27%">衍生出的系统局限 / 瓶颈</th>
+          <th>Agent 工程应对策略</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="tag">1. 本质与采样</span></td>
+          <td>自回归概率建模 <code>∏ P(xₜ|x&lt;ₜ)</code>，属于生成式模型，支持多种采样解码</td>
+          <td>自由采样具有随机性，难以直接满足程序接口的严格格式契约</td>
+          <td>按任务调温度（代码/数学低温、创意高温），并用<strong>受限解码 / DSPy</strong> 约束输出</td>
+        </tr>
+        <tr>
+          <td><span class="tag blue">2. 模型架构</span></td>
+          <td>Decoder-only Transformer（<code>O(1)</code> 并行训练）+ 位置编码 + 线性/混合注意力</td>
+          <td>全注意力 <code>O(n²)</code> 昂贵且存在<strong>上下文腐烂</strong>；纯线性注意力长文召回弱；长度受位置编码训练范围制约</td>
+          <td>理解模型类型（Full / Linear / Hybrid）按场景选型，绝不无脑把全部信息塞进上下文</td>
+        </tr>
+        <tr>
+          <td><span class="tag green">3. 训练流程</span></td>
+          <td>Pretraining（清洗+混配）→ Midtraining → Post-training（SFT / RLHF / RLVR）→ Agent 训练</td>
+          <td>RLHF 易诱发阿谀奉承；长程 Agent 交互数据稀缺且验证成本高</td>
+          <td>优先选用经 <strong>RLVR</strong>（单元测试/系统状态校验）与合成环境（如 SWE-smith）训练的模型</td>
+        </tr>
+        <tr>
+          <td><span class="tag amber">4. 推理机制</span></td>
+          <td>Prefill（计算受限 / TTFT）与 Decode（访存受限 / TPOT）分离 + KV Cache + 测试时扩展</td>
+          <td>修改前缀会令 <strong>KV Cache 全量失效</strong>；深度推理增加 Token 成本与延迟</td>
+          <td>保持 Prompt 前缀静态、<strong>只做末尾追加</strong>；按难度动态调节 Reasoning Effort 或投机解码</td>
+        </tr>
+        <tr>
+          <td><span class="tag red">5. 工程落地</span></td>
+          <td>Structured I/O + Context Engineering + Recursive LMs (RLMs)</td>
+          <td>工具过多产生 Harness Tax；长上下文直接聚合在 256K+ 精度断崖下跌</td>
+          <td>极简工具集（如 Pi 四工具）+ 按需检索 + 谨慎 Compaction + 用 <strong>RLM</strong> 递归分治超长文本</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 1. 语言模型本质与采样 -->
+  <section id="sec1">
+    <h2><span class="num">1</span>语言模型本质与解码采样（What is an LM &amp; Decoding）</h2>
+    <p class="sec-lead">
+      定位：在 Stanford LLM 三层技术栈中，<strong>CS336</strong> 负责底层预训练与 GPU 内核，<strong>CS224N</strong> 负责微调/LoRA/对齐适配，<strong>CS329Z</strong> 工作在最顶层的 <strong>Agent 应用层</strong>，但必须懂模型如何生成下一个词。
+    </p>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h4>自回归概率链式法则</h4>
+        <p>语言模型对整个 token 序列的联合概率分布进行建模：</p>
+        <div class="formula">P(x₁, …, xₙ) = ∏ₜ₌₁ⁿ P(xₜ | x₁, …, xₜ₋₁)</div>
+        <ul>
+          <li>例：<code>P("The class was about agents .") ≈ 1.2e-17</code>。</li>
+          <li><strong>数值稳定技巧</strong>：实际计算一律取<strong>对数概率求和</strong>（<code>∑ log P</code>），避免连乘下溢。</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>为什么 LLM 是“生成式”而非“判别式”？</h4>
+        <ul>
+          <li><strong>判别式</strong>（Logistic Regression、SVM）：学习类别边界 <code>P(y | x)</code>。</li>
+          <li><strong>生成式</strong>（Naive Bayes、Diffusion、<strong>LLM</strong>）：学习数据联合分布 <code>P(x)</code>。</li>
+          <li>尽管公式写成条件概率连乘，但整体刻画的是序列联合分布，因此可以从中不断<strong>采样（Sample）</strong>生成新内容。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="sub">解码与采样策略对比</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:17%">策略</th>
+          <th style="width:36%">机制</th>
+          <th style="width:22%">典型场景</th>
+          <th>权衡与成本</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Greedy（贪心）</strong></td>
+          <td>每步严格取概率最大的 token（<code>argmax</code>）</td>
+          <td>确定性提取、代码补全</td>
+          <td>最快、完全确定，但易重复或陷入局部次优</td>
+        </tr>
+        <tr>
+          <td><strong>Temperature (T)</strong></td>
+          <td>将 logits 除以 <code>T</code> 再 Softmax；<code>T&lt;1</code> 更尖锐，<code>T&gt;1</code> 更平坦</td>
+          <td>数学/代码低 <code>T</code>；写作高 <code>T</code></td>
+          <td>控制随机性的核心旋钮，过高易产生幻觉</td>
+        </tr>
+        <tr>
+          <td><strong>Top-k / Top-p</strong></td>
+          <td>Top-k 截断前 <code>k</code> 个词；<strong>Top-p（Nucleus）</strong>按累计概率阈值 <code>p</code> 动态截断</td>
+          <td>现代 Agent 与对话默认方案</td>
+          <td>Top-p 能随模型置信度自动收缩或放宽候选集</td>
+        </tr>
+        <tr>
+          <td><strong>Beam Search</strong></td>
+          <td>每步保留累计概率最高的 <code>B</code> 条候选路径</td>
+          <td>机器翻译、固定格式生成</td>
+          <td>时间与显存开销显著高于采样，受推理预算制约</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway">
+      <strong>🎯 Agent 工程启示</strong>：采样策略决定了 Agent 行为的“确定性 vs. 探索性”——工具调用与代码生成应采用低温（减少语法出错），而在测试时做多路径搜索/Self-Consistency 时则需要适度高温保证样本多样性。
+    </div>
+  </section>
+
+  <!-- 2. 模型架构与注意力机制 -->
+  <section id="sec2">
+    <h2><span class="num">2</span>模型架构：Decoder-only Transformer、线性注意力与混合架构</h2>
+    <p class="sec-lead">
+      架构演进：N-gram → 神经 LM (2003) → RNN (2010) → LSTM (2014) → <strong>Transformer (2017)</strong>。Transformer 用 <code>O(1)</code> 顺序操作释放了 GPU 并行训练红利，但也埋下了 <code>O(n²)</code> 长上下文成本的伏笔。
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 960 286" width="960" height="286">
+        <defs>
+          <marker id="arrD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+        </defs>
+
+        <!-- Left: Decoder-only Transformer -->
+        <rect x="12" y="10" width="350" height="266" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="187" y="32" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Decoder-only Transformer 前向流</text>
+
+        <rect x="42" y="236" width="290" height="28" rx="5" fill="#e2e8f0"/>
+        <text x="187" y="254" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">Input Tokens → Embedding + Positional Emb</text>
+
+        <line x1="187" y1="236" x2="187" y2="218" stroke="#475569" stroke-width="1.5" marker-end="url(#arrD)"/>
+
+        <rect x="30" y="94" width="314" height="120" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="334" y="110" text-anchor="end" font-size="11" font-weight="700" fill="#1d4ed8">× N Layers</text>
+
+        <rect x="46" y="166" width="282" height="38" rx="6" fill="#fff" stroke="#3b82f6"/>
+        <text x="187" y="183" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">LayerNorm → Multi-Head Causal Self-Attention</text>
+        <text x="187" y="198" text-anchor="middle" font-size="10" fill="#475569">Q,K,V 投影 → Mask(QKᵀ/√dₖ) → Softmax → V → Wₒ + 残差</text>
+
+        <line x1="187" y1="166" x2="187" y2="150" stroke="#475569" stroke-width="1.5" marker-end="url(#arrD)"/>
+
+        <rect x="46" y="114" width="282" height="32" rx="6" fill="#fff" stroke="#3b82f6"/>
+        <text x="187" y="134" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">LayerNorm → Feed Forward (MLP / MoE) + 残差</text>
+
+        <line x1="187" y1="94" x2="187" y2="76" stroke="#475569" stroke-width="1.5" marker-end="url(#arrD)"/>
+
+        <rect x="42" y="44" width="290" height="28" rx="5" fill="#fef2f2" stroke="#8c1515"/>
+        <text x="187" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="#8c1515">Final LayerNorm → LM Head → Softmax (词表概率)</text>
+
+        <!-- Right Top: Softmax vs Linear -->
+        <rect x="382" y="10" width="566" height="142" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="665" y="32" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Softmax 全注意力 vs. 线性注意力（“Drop Softmax” 改变矩阵结合律）</text>
+
+        <rect x="398" y="46" width="256" height="92" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+        <text x="526" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="#8c1515">Full Softmax Attention</text>
+        <text x="526" y="84" text-anchor="middle" font-size="11" fill="#7f1d1d">Softmax( (Q · Kᵀ) / √dₖ ) · V</text>
+        <text x="526" y="103" text-anchor="middle" font-size="10.5" fill="#475569">• 计算 O(n²)，KV Cache 显存 O(n)</text>
+        <text x="526" y="120" text-anchor="middle" font-size="10.5" fill="#475569">• 直接回看全部历史 token → 长文精准</text>
+
+        <line x1="654" y1="92" x2="676" y2="92" stroke="#8c1515" stroke-width="2" marker-end="url(#arrD)"/>
+
+        <rect x="680" y="46" width="254" height="92" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="807" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">Linear Attention（状态递推）</text>
+        <text x="807" y="84" text-anchor="middle" font-size="11" fill="#047857">Q · (Kᵀ · V)  ⇒  Sₜ = Sₜ₋₁ + kₜvₜᵀ</text>
+        <text x="807" y="103" text-anchor="middle" font-size="10.5" fill="#475569">• 计算 O(n)，状态矩阵 S 恒定显存 O(1)</text>
+        <text x="807" y="120" text-anchor="middle" font-size="10.5" fill="#475569">• 压缩状态更新 → 极快，但长文召回弱</text>
+
+        <!-- Right Bottom: Hybrid Architecture -->
+        <rect x="382" y="166" width="566" height="110" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+        <text x="665" y="188" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5b21b6">业界折中：混合注意力架构（Hybrid · 以 Kimi K3 为例，arXiv:2607.24653）</text>
+
+        <rect x="402" y="202" width="118" height="44" rx="6" fill="#ecfdf5" stroke="#10b981"/>
+        <text x="461" y="221" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">3× Linear Layer</text>
+        <text x="461" y="237" text-anchor="middle" font-size="9.5" fill="#047857">KDA + LatentMoE</text>
+
+        <line x1="520" y1="224" x2="548" y2="224" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#arrD)"/>
+
+        <rect x="552" y="202" width="132" height="44" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+        <text x="618" y="221" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">1× Global Layer</text>
+        <text x="618" y="237" text-anchor="middle" font-size="9.5" fill="#1e40af">Gated MLA + LatentMoE</text>
+
+        <line x1="684" y1="224" x2="712" y2="224" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#arrD)"/>
+
+        <rect x="716" y="202" width="215" height="44" rx="6" fill="#fff" stroke="#c4b5fd"/>
+        <text x="823" y="221" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">3 : 1 交替堆叠收益</text>
+        <text x="823" y="237" text-anchor="middle" font-size="9.5" fill="#475569">兼顾线性高吞吐 + 全局精确长文检索</text>
+
+        <text x="665" y="264" text-anchor="middle" font-size="10.5" fill="#6d28d9">关键事实：限制上下文长度的不是 Attention 本身，而是模型训练时学到的 Positional Embeddings 外推范围</text>
+      </svg>
+      <div class="diagram-caption">图 1：Decoder-only Transformer 数据流、Full vs. Linear Attention 对比与 Kimi K3 混合注意力工程实践</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:19%">架构类型</th>
+          <th style="width:15%">计算复杂度</th>
+          <th style="width:17%">推理显存占用</th>
+          <th style="width:26%">长上下文表现（RULER 实证）</th>
+          <th>核心机制特点</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Full Softmax Attention</strong></td>
+          <td><code>O(n²)</code></td>
+          <td>KV Cache <code>O(n)</code></td>
+          <td><strong>最优</strong>：每个 token 可直接回看全部历史</td>
+          <td>训练并行度 <code>O(1)</code>，但长序列开销二次方增长</td>
+        </tr>
+        <tr>
+          <td><strong>Linear Attention</strong></td>
+          <td><code>O(n)</code></td>
+          <td>状态矩阵 <code>O(1)</code></td>
+          <td><strong>较弱</strong>：压缩状态丢失细节，超长文召回下降</td>
+          <td>去掉 Softmax 后先算 <code>KᵀV</code>，每步递推更新固定大小状态 <code>Sₜ</code></td>
+        </tr>
+        <tr>
+          <td><strong>Hybrid Attention</strong></td>
+          <td>接近 <code>O(n)</code></td>
+          <td>大幅缩减</td>
+          <td><strong>均衡</strong>：保留关键全局层支撑长文检索</td>
+          <td>按比例混合（如 Kimi K3 采用 3 层 KDA + 1 层 Gated MLA）</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway">
+      <strong>🎯 Agent 工程启示</strong>：Agent 往往伴随极长的代码/日志上下文。了解所选底座是纯注意力、线性还是混合架构，才能针对性地设计 Harness（例如对线性/混合模型更积极地做外置检索与摘要，弥补状态压缩的记忆衰减）。
+    </div>
+  </section>
+
+  <!-- 3. 训练流水线 -->
+  <section id="sec3">
+    <h2><span class="num">3</span>LLM 训练全流程：从通用语料到 Agent 专项能力</h2>
+    <p class="sec-lead">
+      训练的数学起点是<strong>交叉熵损失</strong> <code>Loss = −log P(真实下词)</code>（例：若预测真实词 <code>how</code> 概率为 <code>0.0124</code>，则 <code>Loss = 1.907</code>）。现代前沿模型通过四个阶段逐步把“预测下一词”塑造成“会用工具的智能体”。
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 960 128" width="960" height="128">
+        <defs>
+          <marker id="arrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+        <rect x="8" y="14" width="218" height="100" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="117" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. Pretraining（预训练）</text>
+        <text x="117" y="56" text-anchor="middle" font-size="10.5" fill="#334155">HTML→提取→去重→语种→过滤</text>
+        <text x="117" y="75" text-anchor="middle" font-size="10" fill="#64748b">学习世界知识与语言分布</text>
+        <text x="117" y="95" text-anchor="middle" font-size="10" fill="#475569">The Pile · DCLM · Olmix</text>
+
+        <line x1="226" y1="64" x2="248" y2="64" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrT)"/>
+
+        <rect x="252" y="14" width="214" height="100" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="359" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">2. Midtraining（中期训练）</text>
+        <text x="359" y="56" text-anchor="middle" font-size="10.5" fill="#1e40af">提高数学/代码/长文数据配比</text>
+        <text x="359" y="75" text-anchor="middle" font-size="10" fill="#334155">桥接预训练与后训练分布鸿沟</text>
+        <text x="359" y="95" text-anchor="middle" font-size="10" fill="#475569">Marin 25T · Finetuner's Fallacy</text>
+
+        <line x1="466" y1="64" x2="488" y2="64" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrT)"/>
+
+        <rect x="492" y="14" width="218" height="100" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+        <text x="601" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">3. Post-training（后训练）</text>
+        <text x="601" y="56" text-anchor="middle" font-size="10.5" fill="#047857">SFT → RLHF → RLVR</text>
+        <text x="601" y="75" text-anchor="middle" font-size="10" fill="#334155">学会遵循指令、对齐偏好与推理</text>
+        <text x="601" y="95" text-anchor="middle" font-size="10" fill="#475569">Flan · InstructGPT · DeepSeekMath</text>
+
+        <line x1="710" y1="64" x2="732" y2="64" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrT)"/>
+
+        <rect x="736" y="14" width="216" height="100" rx="8" fill="#fef2f2" stroke="#8c1515" stroke-width="1.8"/>
+        <text x="844" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="#8c1515">4. Agent 专项训练</text>
+        <text x="844" y="56" text-anchor="middle" font-size="10.5" fill="#7f1d1d">大规模合成环境交互轨迹</text>
+        <text x="844" y="75" text-anchor="middle" font-size="10" fill="#334155">注入真实 Bug + 测试套件验证</text>
+        <text x="844" y="95" text-anchor="middle" font-size="10" fill="#8c1515">SWE-smith (arXiv:2504.21798)</text>
+      </svg>
+      <div class="diagram-caption">图 2：现代 LLM 四阶段训练演进管道</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:16%">阶段</th>
+          <th style="width:28%">核心做法与关键发现</th>
+          <th style="width:30%">关键痛点 / 陷阱</th>
+          <th>代表工作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Pretraining</strong></td>
+          <td>严格的数据清洗（提取→去重→语种→规则与质量过滤）与科学配比（Data Mixing）决定底座上限</td>
+          <td>原始网页噪声极大（论坛、付费墙、重复模板），低质数据拖垮能力</td>
+          <td>DCLM、The Pile、Olmix、Nemotron-CC-Math (133B)</td>
+        </tr>
+        <tr>
+          <td><strong>Midtraining</strong></td>
+          <td>在预训练后期大幅上调数学、代码等目标领域比例，缩小与后训练的分布差异</td>
+          <td><strong>Finetuner's Fallacy</strong>：把领域数据留到后期小规模微调，效果往往不如提前在中期混入</td>
+          <td>Marin 25T、arXiv:2603.16177、arXiv:2510.14865</td>
+        </tr>
+        <tr>
+          <td><strong>Post-training<br/>(SFT/RLHF/RLVR)</strong></td>
+          <td>SFT 教会指令格式；RLHF 对齐人类偏好；<strong>RLVR</strong> 用客观可验证奖励（单元测试、Lean 证明、Exact Match、系统状态）驱动强推理</td>
+          <td>RLHF 存在标注不可靠、偏好多元冲突、诱发<strong>阿谀奉承（Sycophancy）</strong>与伦理问题；RLVR 则需谨防验证器被钻漏洞</td>
+          <td>Flan、InstructGPT、DeepSeekMath (RLVR)</td>
+        </tr>
+        <tr>
+          <td><strong>Agent Training</strong></td>
+          <td>针对真实代码库自动构造可控任务与多步轨迹，解决长程 Agent 数据稀缺问题</td>
+          <td>真实人类多步调试轨迹采集极其昂贵且难以规模化</td>
+          <td>SWE-smith（自动注入 Bug + 执行测试验证）</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway">
+      <strong>🎯 Agent 工程启示</strong>：RLVR 与合成环境训练（SWE-smith）正在把“可验证的客观反馈”直接内化到模型权重里——在构建 Agent 时，只要你的任务能设计出<strong>确定性验证器（如单测、编译器、状态断言）</strong>，就能既用于在线纠错，也能用于后续模型强化。
+    </div>
+  </section>
+
+  <!-- 4. 推理机制与测试时扩展 -->
+  <section id="sec4">
+    <h2><span class="num">4</span>推理系统瓶颈（Prefill/Decode/KV Cache）与测试时扩展</h2>
+    <p class="sec-lead">
+      理解 GPU 推理的 <strong>Roofline 性能模型</strong>，能立刻明白为什么长 Prompt 的首字延迟高、长输出的逐字速度慢，以及如何用测试时算力（Test-Time Compute）换取更高的准确率。
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 960 214" width="960" height="214">
+        <defs>
+          <marker id="arrI" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+        </defs>
+
+        <rect x="14" y="10" width="460" height="98" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+        <text x="244" y="30" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">Prefill（预填充）→ 决定 TTFT（首字延迟）</text>
+        <text x="244" y="49" text-anchor="middle" font-size="11" fill="#78350f">一次并行处理全部输入 Prompt，计算并写入初始 KV Cache</text>
+        <rect x="34" y="62" width="190" height="32" rx="5" fill="#fef3c7" stroke="#f59e0b"/>
+        <text x="129" y="82" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">Compute-Bound（计算受限）</text>
+        <rect x="236" y="62" width="218" height="32" rx="5" fill="#fff" stroke="#fcd34d"/>
+        <text x="345" y="82" text-anchor="middle" font-size="10.5" fill="#78350f">高算术强度 · GPU 算力充分饱和</text>
+
+        <rect x="488" y="10" width="458" height="98" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="717" y="30" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Decode（逐词解码）→ 决定 TPOT（每词耗时）</text>
+        <text x="717" y="49" text-anchor="middle" font-size="11" fill="#1e40af">每步仅生成 1 词，但须搬运完整权重 + 历史 KV Cache（空间换时间）</text>
+        <rect x="508" y="62" width="192" height="32" rx="5" fill="#dbeafe" stroke="#3b82f6"/>
+        <text x="604" y="82" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Memory-Bound（访存受限）</text>
+        <rect x="712" y="62" width="214" height="32" rx="5" fill="#fff" stroke="#93c5fd"/>
+        <text x="819" y="82" text-anchor="middle" font-size="10.5" fill="#1e40af">低算术强度 · 瓶颈在显存带宽</text>
+
+        <!-- Speculative Decoding -->
+        <rect x="14" y="122" width="932" height="82" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+        <text x="480" y="143" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">加速 Decode：Speculative Decoding（投机解码，arXiv:2302.01318）——把串行生成转化为并行验证</text>
+        <rect x="34" y="156" width="266" height="36" rx="6" fill="#fff" stroke="#6ee7b7"/>
+        <text x="167" y="172" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">1. 小 Draft Model 快速串行猜 k 个词</text>
+        <text x="167" y="186" text-anchor="middle" font-size="10" fill="#047857">“Once” → “upon” → “a” → “time”</text>
+        <line x1="300" y1="174" x2="336" y2="174" stroke="#059669" stroke-width="1.8" marker-end="url(#arrI)"/>
+        <rect x="340" y="156" width="314" height="36" rx="6" fill="#fff" stroke="#6ee7b7"/>
+        <text x="497" y="172" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">2. 大 Target Model 单次前向并行校验</text>
+        <text x="497" y="186" text-anchor="middle" font-size="10" fill="#047857">一次显存搬运校验多词，输出分布数学无损</text>
+        <line x1="654" y1="174" x2="690" y2="174" stroke="#059669" stroke-width="1.8" marker-end="url(#arrI)"/>
+        <rect x="694" y="156" width="234" height="36" rx="6" fill="#d1fae5" stroke="#10b981"/>
+        <text x="811" y="172" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">3. 接收一致前缀，修正分歧词</text>
+        <text x="811" y="186" text-anchor="middle" font-size="10" fill="#047857">代码/模板等高可预测任务加速最明显</text>
+      </svg>
+      <div class="diagram-caption">图 3：推理两阶段（Prefill / Decode）硬件瓶颈、延迟指标（TTFT &amp; TPOT）与投机解码机制</div>
+    </div>
+
+    <h3 class="sub">测试时扩展（Test-Time Scaling）的两条路径</h3>
+    <div class="grid-2">
+      <div class="panel">
+        <h4>路径 A：纵向深化思考（Reasoning LLMs + 努力度控制）</h4>
+        <ul>
+          <li><strong>自我纠错思维链</strong>：如“$80 夹克先涨 25% 再打 75 折”，推理模型先直觉猜 $80，随后触发 <code>Wait…</code> 校验基准变化，修正为 <code>$80×1.25×0.75 = $75</code>。</li>
+          <li><strong>控制努力度（Reasoning Effort）</strong>：
+            <br/>• <strong>档位提示</strong>（GPT-OSS / GPT-6）：<code>Reasoning: low / medium / high / max</code>；
+            <br/>• <strong>Inkling（Thinking Machines）</strong>：奖励加入长度惩罚 <code>R(e) = R_task − λ(e)·N_tokens</code>（低努力用大 <code>λ</code>）；
+            <br/>• <strong>Kimi K3（Moonshot）</strong>：正确 <code>+1</code> / 错 <code>0</code> / 错且超预算 <code>−1</code>，配合<strong>9 教师多蒸馏</strong>（通用任务/通用 Agent/编程 Agent × 高中低三档 → 单一 Student）。
+          </li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>路径 B：横向增加采样（Repeated Sampling）</h4>
+        <ul>
+          <li><strong>有验证器时（Large Language Monkeys, arXiv:2407.21787）</strong>：多次独立采样 + 自动验证（单测/判题器），问题覆盖率随采样次数呈稳定幂律增长。</li>
+          <li><strong>无验证器时（Self-Consistency, arXiv:2203.11171）</strong>：采样多条 CoT 推理路径，对最终结论做<strong>多数投票聚合</strong>以抵消单次推理失误。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="takeaway">
+      <strong>🎯 Agent 工程启示</strong>：多轮 Agent 调用本质上是反复 Prefill + Decode。既要按任务难度动态分配 Reasoning Effort（避免简单路由浪费高思考预算），更要在系统层保护好 <strong>KV Cache 命中率</strong>（详见第 5 节）。
+    </div>
+  </section>
+
+  <!-- 5. Agent 工程落地：结构化 I/O 与上下文工程 -->
+  <section id="sec5">
+    <h2><span class="num">5</span>Agent 工程落地：结构化 I/O、上下文工程与递归语言模型</h2>
+    <p class="sec-lead">
+      把前四章的底层原理落地到真实 Agent 系统中，最核心的两个工程杠杆是：<strong>① 让模型按可靠契约输出（Structured I/O）</strong>，以及 <strong>② 精细管理有限且会腐烂的注意力窗口（Context Engineering &amp; RLMs）</strong>。
+    </p>
+
+    <h3 class="sub">5.1 结构化 I/O（Structured I/O）：建立组件间的共享契约</h3>
+    <p class="body-text">
+      在复合 AI 系统（Compound AI Systems）中，LLM 必须和代码、工具、数据库稳定对接。四种常见约束方式各司其职：
+    </p>
+    <div class="grid-2">
+      <div>
+        <table style="margin-top:0">
+          <thead>
+            <tr>
+              <th style="width:32%">方案</th>
+              <th>核心原理与适用场景</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Constrained Decoding</strong><br/><span class="tag blue">SGLang FSM</span></td>
+              <td>采样前用<strong>有限状态机（FSM）</strong>屏蔽非法 token 概率，数学保证输出严格符合正则或 JSON Schema。</td>
+            </tr>
+            <tr>
+              <td><strong>DSPy Signatures</strong><br/><span class="tag purple">声明式契约</span></td>
+              <td>用类型签名声明 I/O 字段，自动编译为带结构标记与校验约束的 Prompt，将业务逻辑与提示词解耦。</td>
+            </tr>
+            <tr>
+              <td><strong>Classifiers / System One</strong><br/><span class="tag">轻量决策</span></td>
+              <td>在 Embedding 上接分类头，或使用支持动态选项的 System One（如 Contrastive LM）做极速路由。</td>
+            </tr>
+            <tr>
+              <td><strong>Tool Calling</strong><br/><span class="tag green">动作接口</span></td>
+              <td>结构化输出的特例（如 Toolformer），让模型在文本流中规范触发外部 API 调用。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h4>DSPy Signature 编译后的真实 Prompt 结构</h4>
+        <pre class="code-block" style="margin-top:4px;">[[ ## message ## ]]
+I'm Sarah(sarah@acme.co). Meet Thursday?
+
+[[ ## name ## ]]
+{name}      # str
+[[ ## email ## ]]
+{email}     # Union[str, NoneType] (JSON Schema)
+[[ ## intent ## ]]
+{intent}    # Literal['meeting','intro','follow-up']
+[[ ## completed ## ]]</pre>
+        <p>框架自动注入字段类型与结束标记，既便于确定性解析，也支持后续自动化 Prompt 优化。</p>
+      </div>
+    </div>
+
+    <h3 class="sub">5.2 上下文工程（Context Engineering）：对抗 Context Rot 的五大准则</h3>
+    <p class="body-text">
+      Agent 的上下文由 <strong>System Prompt + Message History + Memories + Tool Results + Attached Files</strong> 构成。
+      在长文聚合基准 <strong>OOLONG（arXiv:2511.02817）</strong> 上，几乎所有前沿模型（GPT-5、Gemini 2.5 Pro、Claude Sonnet 4、o3、DeepSeek-R1）都遭遇了严重的 <strong>Context Rot（上下文腐烂）</strong>——随着上下文从 <code>8K → 256K → 512K</code> 膨胀，推理聚合准确率断崖式下滑（如 OOLONG-synth 从约 <code>0.85</code> 跌至 <code>&lt;0.40</code>，OOLONG-real 在 512K 时跌至 <code>0.20–0.30</code>）。因此切忌“把所有信息一股脑塞进窗口”，而应遵循五条实战准则：
+    </p>
+
+    <ol class="principles">
+      <li><strong>避免臃肿（Avoid Bloat）</strong>：工具越多，上下文税（Harness Tax）越重。Terminal-Bench 2 实测显示，仅含 <code>read / write / edit / bash</code> 4 个工具的极简脚手架 <strong>Pi</strong> 在多款模型上反而更省钱、成功率更高（例：Sonnet 4.6 上 Pi 达 <strong>65.6% / $0.61</strong>，优于 Claude Code 62.2% / $0.67；Opus 4.8 上 Pi 达 <strong>72.2% / $0.76</strong>，优于 Claude Code 68.9% / $0.90）。</li>
+      <li><strong>按需检索（Use Retrieval）</strong>：不要把全量文件与历史记忆直接拼进 Prompt，而应借助检索器（RAG）动态召回当前步骤最相关的片段（详见 Lecture 3）。</li>
+      <li><strong>顺序追加，保护 KV Cache（Append-Only）</strong>：务必保持 System Prompt 与工具定义前缀静态不变，新信息只做<strong>末尾追加</strong>。一旦在前缀或中间插入 token，后续所有位置编码全部偏移，导致 <strong>KV Cache 全量失效</strong>、触发昂贵重算。</li>
+      <li><strong>实证评估（Evaluate Empirically）</strong>：不存在放之四海而皆准的上下文模板，必须建立 Benchmarks / Evals，用量化结果验证每次上下文改造的真实增益。</li>
+      <li><strong>谨慎压缩（Compaction 权衡）</strong>：当长程轨迹触顶必须压缩时，留得太多很快会再次触发重压，丢得太多则会遗失关键约束与中间状态，需针对任务精准设计保留策略。</li>
+    </ol>
+
+    <h3 class="sub">5.3 范式跃迁：KV Cache 保护与递归语言模型（Recursive LMs, RLMs）</h3>
+    <div class="diagram-box">
+      <svg viewBox="0 0 960 248" width="960" height="248">
+        <defs>
+          <marker id="arrC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+        </defs>
+
+        <!-- Left: KV Cache -->
+        <rect x="10" y="10" width="335" height="228" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="177" y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">KV Cache 前缀稳定性对比</text>
+
+        <text x="24" y="56" font-size="11" font-weight="700" fill="#059669">✅ 末尾追加（复用历史 KV Cache）</text>
+        <rect x="24" y="64" width="52" height="26" rx="4" fill="#d1fae5" stroke="#10b981"/><text x="50" y="81" text-anchor="middle" font-size="10.5">The</text>
+        <rect x="82" y="64" width="52" height="26" rx="4" fill="#d1fae5" stroke="#10b981"/><text x="108" y="81" text-anchor="middle" font-size="10.5">class</text>
+        <rect x="140" y="64" width="52" height="26" rx="4" fill="#d1fae5" stroke="#10b981"/><text x="166" y="81" text-anchor="middle" font-size="10.5">was</text>
+        <rect x="198" y="64" width="56" height="26" rx="4" fill="#dbeafe" stroke="#2563eb"/><text x="226" y="81" text-anchor="middle" font-size="10.5" font-weight="700">+about</text>
+        <text x="177" y="106" text-anchor="middle" font-size="10" fill="#047857">前 3 词缓存 100% 命中，仅计算新增 token</text>
+
+        <text x="24" y="136" font-size="11" font-weight="700" fill="#b91c1c">❌ 前缀插入（全量 KV Cache 失效）</text>
+        <rect x="24" y="144" width="60" height="26" rx="4" fill="#fef3c7" stroke="#d97706"/><text x="54" y="161" text-anchor="middle" font-size="10.5" font-weight="700">Actually</text>
+        <rect x="90" y="144" width="52" height="26" rx="4" fill="#fee2e2" stroke="#ef4444" stroke-dasharray="3,2"/><text x="116" y="161" text-anchor="middle" font-size="10.5" fill="#991b1b">The</text>
+        <rect x="148" y="144" width="52" height="26" rx="4" fill="#fee2e2" stroke="#ef4444" stroke-dasharray="3,2"/><text x="174" y="161" text-anchor="middle" font-size="10.5" fill="#991b1b">class</text>
+        <rect x="206" y="144" width="52" height="26" rx="4" fill="#fee2e2" stroke="#ef4444" stroke-dasharray="3,2"/><text x="232" y="161" text-anchor="middle" font-size="10.5" fill="#991b1b">was</text>
+        <text x="177" y="188" text-anchor="middle" font-size="10" fill="#991b1b">后续位置编码全部偏移 → 缓存作废重算！</text>
+        <text x="177" y="214" text-anchor="middle" font-size="10" fill="#64748b">实践：不要在 System Prompt 头部塞动态时间戳</text>
+
+        <!-- Middle: RLM Architecture -->
+        <rect x="358" y="10" width="320" height="228" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+        <text x="518" y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">RLM 递归语言模型（arXiv:2512.24601）</text>
+
+        <rect x="374" y="44" width="288" height="32" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+        <text x="518" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Root LM (depth=0) — 不直接吞入超长原文</text>
+
+        <line x1="518" y1="76" x2="518" y2="94" stroke="#475569" stroke-width="1.5" marker-end="url(#arrC)"/>
+
+        <rect x="374" y="96" width="288" height="72" rx="6" fill="#0f172a"/>
+        <text x="386" y="114" font-size="10" fill="#86efac" font-family="monospace"># Python REPL 环境 ε：超长文本存为变量</text>
+        <text x="386" y="130" font-size="10" fill="#e2e8f0" font-family="monospace">print(prompt[:100])  # 先探查结构</text>
+        <text x="386" y="146" font-size="10" fill="#93c5fd" font-family="monospace">p1, p2 = prompt.split("Chapter 2")</text>
+        <text x="386" y="162" font-size="10" fill="#fde047" font-family="monospace">r1 = llm_query(f"Find items... {p1}")</text>
+
+        <line x1="450" y1="168" x2="450" y2="186" stroke="#475569" stroke-width="1.5" marker-end="url(#arrC)"/>
+        <line x1="586" y1="168" x2="586" y2="186" stroke="#475569" stroke-width="1.5" marker-end="url(#arrC)"/>
+
+        <rect x="374" y="188" width="136" height="36" rx="6" fill="#fff" stroke="#d97706"/>
+        <text x="442" y="204" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">Sub-RLM (depth=1)</text>
+        <text x="442" y="218" text-anchor="middle" font-size="9.5" fill="#78350f">处理切片 1 → 返回子答案</text>
+
+        <rect x="526" y="188" width="136" height="36" rx="6" fill="#fff" stroke="#d97706"/>
+        <text x="594" y="204" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">Sub-RLM (depth=1)</text>
+        <text x="594" y="218" text-anchor="middle" font-size="9.5" fill="#78350f">处理切片 2 → 返回子答案</text>
+
+        <!-- Right: OOLONG 263k Bar Chart -->
+        <rect x="692" y="10" width="258" height="228" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="821" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">OOLONG trec_coarse (263k 上下文)</text>
+
+        <line x1="712" y1="184" x2="938" y2="184" stroke="#94a3b8" stroke-width="1.2"/>
+
+        <rect x="720" y="116" width="34" height="68" rx="3" fill="#f87171"/>
+        <text x="737" y="110" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991b1b">34.2%</text>
+        <text x="737" y="198" text-anchor="middle" font-size="9" fill="#475569">GPT-5</text>
+
+        <rect x="763" y="138" width="34" height="46" rx="3" fill="#fca5a5"/>
+        <text x="780" y="132" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991b1b">23.2%</text>
+        <text x="780" y="198" text-anchor="middle" font-size="8.5" fill="#475569">5-mini</text>
+
+        <rect x="806" y="82" width="36" height="102" rx="3" fill="#10b981"/>
+        <text x="824" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">51.1%</text>
+        <text x="824" y="198" text-anchor="middle" font-size="8.5" font-weight="700" fill="#065f46">RLM</text>
+        <text x="824" y="209" text-anchor="middle" font-size="8" fill="#065f46">(5-mini)</text>
+
+        <rect x="851" y="102" width="34" height="82" rx="3" fill="#6ee7b7"/>
+        <text x="868" y="96" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">40.9%</text>
+        <text x="868" y="198" text-anchor="middle" font-size="8.5" fill="#475569">RLM</text>
+        <text x="868" y="209" text-anchor="middle" font-size="8" fill="#475569">no-sub</text>
+
+        <rect x="894" y="123" width="34" height="61" rx="3" fill="#a78bfa"/>
+        <text x="911" y="117" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5b21b6">30.7%</text>
+        <text x="911" y="198" text-anchor="middle" font-size="8.5" fill="#475569">ReAct+</text>
+        <text x="911" y="209" text-anchor="middle" font-size="8" fill="#475569">BM25</text>
+
+        <text x="821" y="229" text-anchor="middle" font-size="9.5" fill="#065f46" font-weight="600">RLM(小模型) 反超直接塞上下文的大模型 +16.9%！</text>
+      </svg>
+      <div class="diagram-caption">图 4：KV Cache 前缀失效原理，以及 RLM 将超长文本外置为 REPL 变量并递归分治的实测优势</div>
+    </div>
+
+    <div class="takeaway green">
+      <strong>🚀 核心范式总结</strong>：面对 256K+ 超长输入，与其依赖单次前向硬扛 Context Rot，不如像 <strong>RLM</strong> 一样将超长文本视为外部执行环境中的<strong>变量</strong>，由根模型写代码切分并递归调用子模型分治汇总——实测 <code>RLM(GPT-5-mini)</code> 以 <strong>51.1%</strong> 大幅击败全量 <code>GPT-5</code>（34.2%）。
+    </div>
+  </section>
+
+  <!-- 6. 文献速查 -->
+  <section id="sec6">
+    <h2><span class="num">6</span>本讲核心文献与延伸阅读速查</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:15%">对应章节</th>
+          <th style="width:33%">文献 / 项目 / 博客</th>
+          <th>核心内容与直达链接</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="tag">1. 本质与采样</span></td>
+          <td>Decoding Strategies · Tokenizers<br/>Deep Generative Models Notes</td>
+          <td><a href="https://huggingface.co/blog/mlabonne/decoding-strategies" target="_blank">HF Decoding Strategies</a> · <a href="https://huggingface.co/learn/llm-course/en/chapter2/4" target="_blank">HF Tokenizers</a> · <a href="https://deepgenerativemodels.github.io/notes/introduction/" target="_blank">CS236 Generative Models</a></td>
+        </tr>
+        <tr>
+          <td><span class="tag blue">2. 模型架构</span></td>
+          <td>Vaswani et al. (2017) · Linear Attn<br/>DeltaNet · RULER · Kimi K3</td>
+          <td>Attention Is All You Need；Transformers are RNNs；<a href="https://sustcsonglin.github.io/blog/2024/deltanet-3/" target="_blank">DeltaNet Explained (Part III)</a>；RULER 长文评测；<a href="https://arxiv.org/abs/2607.24653" target="_blank">Kimi K3 (arXiv:2607.24653)</a></td>
+        </tr>
+        <tr>
+          <td><span class="tag green">3. 训练流程</span></td>
+          <td>The Pile · DCLM · Nemotron-CC-Math<br/>Olmix · Marin · Midtraining<br/>Flan · InstructGPT · DeepSeekMath<br/>SWE-smith</td>
+          <td><a href="https://arxiv.org/abs/2101.00027" target="_blank">The Pile</a> · <a href="https://arxiv.org/abs/2406.11794" target="_blank">DCLM</a> · <a href="https://arxiv.org/abs/2508.15096" target="_blank">Nemotron-CC-Math</a> · <a href="https://arxiv.org/abs/2602.12237" target="_blank">Olmix</a> · <a href="https://openathena.ai/blog/marin-data-pipeline-overview/#3-learn-the-data-mixture" target="_blank">Marin 25T</a> · <a href="https://arxiv.org/abs/2603.16177" target="_blank">Finetuner's Fallacy</a> · <a href="https://arxiv.org/abs/2510.14865" target="_blank">Midtraining</a> · <a href="https://arxiv.org/abs/2210.11416" target="_blank">Flan</a> · <a href="https://arxiv.org/abs/2203.02155" target="_blank">InstructGPT</a> · <a href="https://arxiv.org/abs/2402.03300" target="_blank">DeepSeekMath (RLVR)</a> · <a href="https://arxiv.org/abs/2504.21798" target="_blank">SWE-smith</a></td>
+        </tr>
+        <tr>
+          <td><span class="tag amber">4. 推理与扩展</span></td>
+          <td>Roofline · Prefill/Decode · Speculative<br/>CoT · Self-Consistency · LLMonkeys<br/>Controlling Reasoning Effort</td>
+          <td><a href="https://docs.nersc.gov/tools/performance/roofline/" target="_blank">NERSC Roofline</a> · <a href="https://huggingface.co/blog/tngtech/llm-performance-prefill-decode-concurrent-requests" target="_blank">Prefill vs. Decode</a> · <a href="https://arxiv.org/abs/2302.01318" target="_blank">Speculative Sampling</a> · <a href="https://arxiv.org/abs/2201.11903" target="_blank">CoT</a> · <a href="https://arxiv.org/abs/2203.11171" target="_blank">Self-Consistency</a> · <a href="https://arxiv.org/abs/2407.21787" target="_blank">Large Language Monkeys</a> · <a href="https://magazine.sebastianraschka.com/p/controlling-reasoning-effort-in-llms" target="_blank">Raschka Reasoning Effort</a></td>
+        </tr>
+        <tr>
+          <td><span class="tag red">5. Agent 工程</span></td>
+          <td>Compound AI · SGLang · DSPy<br/>System One · Toolformer · Anthropic<br/>OOLONG · Harness Tax · RLMs</td>
+          <td><a href="https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/" target="_blank">BAIR Compound AI</a> · <a href="https://arxiv.org/abs/2312.07104" target="_blank">SGLang</a> · <a href="https://dspy.ai/current/" target="_blank">DSPy</a> · <a href="https://contrastive-lm.notion.site/" target="_blank">System One</a> · <a href="https://arxiv.org/abs/2302.04761" target="_blank">Toolformer</a> · <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank">Anthropic Context Engineering</a> · <a href="https://arxiv.org/abs/2511.02817" target="_blank">OOLONG</a> · <a href="https://arena.ai/blog/coding-agents-harness-tax" target="_blank">Harness Tax</a> · <a href="https://arxiv.org/abs/2512.24601" target="_blank">RLM 论文</a> / <a href="https://alexzhang13.github.io/blog/2025/rlm/" target="_blank">博客</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer class="disclaimer">
+    <strong>声明（Disclaimer）：</strong>本页面为个人学习整理的非官方课程笔记，内容基于公开课程
+    <a href="https://cs329z.stanford.edu/" target="_blank">Stanford CS329Z: Engineering AI Agents (Fall 2026)</a>
+    Lecture 2（Michael Ryan 主讲）视频及官方讲义独立归纳与重绘，仅用于学习与技术交流。<br/>
+    文中提及的课程架构、研究论文、基准数据及相关商标的知识产权均归原作者、原发表机构及 Stanford University 所有。
+  </footer>
+
+</div>
+</body>
+</html>
