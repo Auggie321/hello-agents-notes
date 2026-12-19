@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stanford CS329Z Lecture 3 — RAG 核心精要学习笔记</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --accent: #8c1515; /* Stanford Cardinal */
+      --accent-soft: #fef2f2;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      padding: 0 16px 72px;
+    }
+
+    /* Sticky TOC */
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      margin: 0 -16px 24px;
+      padding: 10px 16px;
+    }
+
+    .toc-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toc-brand {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .toc-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .toc-links a {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 9px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc-links a:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .toggle-all-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .toggle-all-btn:hover { background: #fee2e2; }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .badge.gray { background: #f1f5f9; color: var(--muted); }
+
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .subtitle { font-size: 13.8px; color: var(--muted); margin-bottom: 12px; }
+    .meta { font-size: 12.5px; color: var(--subtle); }
+    .meta a { color: var(--blue); text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      scroll-margin-top: 60px;
+    }
+
+    h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    h2 .num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Core one-line mental model per section */
+    .core-idea {
+      background: #f8fafc;
+      border-left: 3.5px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13.5px;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+    .core-idea strong { color: var(--accent); }
+
+    h3.sub {
+      font-size: 14.5px; font-weight: 700; margin: 22px 0 10px; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    h3.sub::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 15px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    p.body-text {
+      font-size: 13.5px;
+      color: #334155;
+      margin-bottom: 12px;
+    }
+
+    .diagram-box {
+      background: #fcfcfd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 14px 12px;
+      margin: 14px 0 18px;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      text-align: center;
+      font-size: 12px;
+      color: var(--subtle);
+      margin-top: 10px;
+    }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: inherit; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 15px 17px;
+      background: #fafbfc;
+    }
+    .card.red { border-top: 3px solid var(--accent); background: #fffafa; }
+    .card.blue { border-top: 3px solid var(--blue); background: #f8fbff; }
+    .card.green { border-top: 3px solid var(--green); background: #f7fefb; }
+    .card.amber { border-top: 3px solid var(--amber); background: #fffdf7; }
+    .card.purple { border-top: 3px solid var(--purple); background: #fbf9ff; }
+
+    .card h4 { font-size: 13.8px; font-weight: 700; margin-bottom: 7px; color: var(--text); }
+    .card p, .card ul { font-size: 12.8px; color: var(--muted); }
+    .card ul { padding-left: 17px; }
+    .card li { margin-bottom: 6px; }
+
+    .takeaway {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      padding: 11px 15px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #78350f;
+      margin-top: 16px;
+    }
+    .takeaway.green {
+      background: var(--green-soft);
+      border-left-color: var(--green);
+      color: #065f46;
+    }
+
+    /* Progressive disclosure drawers */
+    details.deep-dive {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    details.deep-dive summary {
+      padding: 10px 15px;
+      font-size: 12.8px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    details.deep-dive summary::-webkit-details-marker { display: none; }
+    details.deep-dive summary::after {
+      content: "展开 ▾";
+      font-size: 11.5px;
+      color: var(--blue);
+      font-weight: 600;
+    }
+    details.deep-dive[open] summary {
+      background: #f1f5f9;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+    details.deep-dive[open] summary::after { content: "收起 ▴"; }
+    .deep-body {
+      padding: 14px 16px;
+      background: #ffffff;
+      font-size: 12.8px;
+      color: #334155;
+    }
+
+    .formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      color: #0f172a;
+      overflow-x: auto;
+    }
+
+    pre.code-block {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      line-height: 1.55;
+      margin: 8px 0;
+      white-space: pre-wrap;
+    }
+    .hl-think { color: #93c5fd; }
+    .hl-search { color: #fde047; font-weight: 600; }
+    .hl-info { color: #86efac; }
+    .hl-ans { color: #f87171; font-weight: 700; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; color: #0f172a;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; margin: 10px 0 12px; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 600; color: var(--text); }
+    tbody tr:hover { background: #f8fafc; }
+    td a { color: var(--blue); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    td.num-cell, th.num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.highlight-row { background: #f0fdf4; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 7px; border-radius: 4px; background: #e2e8f0; color: #334155;
+      white-space: nowrap;
+    }
+    .tag.red { background: var(--accent-soft); color: var(--accent); }
+    .tag.blue { background: var(--blue-soft); color: var(--blue); }
+    .tag.green { background: var(--green-soft); color: var(--green); }
+    .tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .tag.amber { background: var(--amber-soft); color: #b45309; }
+
+    footer.disclaimer {
+      margin-top: 24px;
+      padding: 14px 18px;
+      font-size: 12px;
+      color: var(--subtle);
+      text-align: center;
+      border-top: 1px solid var(--border);
+      line-height: 1.7;
+    }
+    footer.disclaimer a { color: var(--blue); text-decoration: none; }
+    footer.disclaimer a:hover { text-decoration: underline; }
+
+    @media print {
+      nav.toc { display: none; }
+      body { background: #fff; padding: 0; }
+      section, header { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="toc">
+  <div class="toc-inner">
+    <span class="toc-brand">Stanford CS329Z · Lecture 3</span>
+    <div class="toc-right">
+      <div class="toc-links">
+        <a href="#map">全课地图</a>
+        <a href="#s1">1. 为何用 RAG</a>
+        <a href="#s2">2. 建索引</a>
+        <a href="#s3">3. 检索与重排</a>
+        <a href="#s4">4. Agentic RAG</a>
+        <a href="#s5">5. 排障与选型</a>
+      </div>
+      <button class="toggle-all-btn" id="toggleAll" type="button">展开全部细节</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <header>
+    <div class="badge-row">
+      <span class="badge">Stanford CS329Z · Fall 2026</span>
+      <span class="badge gray">Lecture 3 · 主讲：Diyi Yang</span>
+    </div>
+    <h1>RAG 核心原理：从 BM25 到 Agentic RAG</h1>
+    <p class="subtitle">
+      去掉繁杂罗列，用一条主线读懂整节课：<strong>文档怎么建索引 → 问题怎么查得又快又准 → Agent 如何自主多轮搜索 → 系统会在哪里出错</strong>。公式、Prompt 与论文跑分默认折叠，按需点开即可。
+    </p>
+    <div class="meta">
+      视频：<a href="https://www.youtube.com/watch?v=psLc-46GqY0" target="_blank">YouTube Lecture 3（77 分钟）</a> ·
+      讲义：<a href="https://web.stanford.edu/class/cs329z/slides/lecture03.pdf" target="_blank">lecture03.pdf（63 页）</a> ·
+      主页：<a href="https://cs329z.stanford.edu/" target="_blank">cs329z.stanford.edu</a>
+    </div>
+  </header>
+
+  <!-- 0. 全课心智地图 -->
+  <section id="map">
+    <h2><span class="num">0</span>一张图看懂全课：所有名词分别在管道的哪一环？</h2>
+    <p class="body-text">
+      这节课涉及十几个概念（Contextual Retrieval、RAPTOR、HNSW、BM25、DPR、RRF、ColBERT、Self-RAG、Search-R1……），它们其实只服务于 <strong>RAG 的三个阶段</strong>。先记住它们在流水线上的位置，后面就不会乱：
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 226" width="900" height="226">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+          </marker>
+          <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#8c1515"/>
+          </marker>
+        </defs>
+
+        <!-- Stage 1 -->
+        <rect x="10" y="16" width="268" height="194" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="144" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">阶段 ① 离线建索引（第 2 节）</text>
+        <text x="144" y="57" text-anchor="middle" font-size="10.5" fill="#475569">解决：把原始文档变成“好查的库”</text>
+
+        <rect x="26" y="70" width="236" height="36" rx="6" fill="#fff" stroke="#93c5fd"/>
+        <text x="144" y="86" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">怎么切块不丢上下文？</text>
+        <text x="144" y="100" text-anchor="middle" font-size="10" fill="#2563eb">Contextual Retrieval · Late Chunking</text>
+
+        <rect x="26" y="114" width="236" height="36" rx="6" fill="#fff" stroke="#93c5fd"/>
+        <text x="144" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">全局/跨文档问题怎么办？</text>
+        <text x="144" y="144" text-anchor="middle" font-size="10" fill="#7c3aed">RAPTOR（摘要树）· GraphRAG（图谱）</text>
+
+        <rect x="26" y="158" width="236" height="36" rx="6" fill="#fff" stroke="#93c5fd"/>
+        <text x="144" y="174" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">百万向量怎么毫秒查到？</text>
+        <text x="144" y="188" text-anchor="middle" font-size="10" fill="#059669">ANN 近似搜索：HNSW / IVF / PQ</text>
+
+        <line x1="278" y1="113" x2="310" y2="113" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+        <!-- Stage 2 -->
+        <rect x="316" y="16" width="268" height="194" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+        <text x="450" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">阶段 ② 在线检索与重排（第 3 节）</text>
+        <text x="450" y="57" text-anchor="middle" font-size="10.5" fill="#475569">解决：快速召回 + 精准排序</text>
+
+        <rect x="332" y="70" width="236" height="44" rx="6" fill="#fff" stroke="#6ee7b7"/>
+        <text x="450" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">双路初召回（粗排 Top-100）</text>
+        <text x="450" y="105" text-anchor="middle" font-size="10" fill="#047857">BM25（字面）+ DPR（语义）→ RRF 融合</text>
+
+        <line x1="450" y1="114" x2="450" y2="132" stroke="#059669" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <rect x="332" y="136" width="236" height="58" rx="6" fill="#fff" stroke="#6ee7b7"/>
+        <text x="450" y="154" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">精细重排（精排 Top-5~10）</text>
+        <text x="450" y="170" text-anchor="middle" font-size="10" fill="#047857">ColBERT（MaxSim，快且准）</text>
+        <text x="450" y="185" text-anchor="middle" font-size="10" fill="#64748b">或 Cross-Encoder（极准但慢）</text>
+
+        <line x1="584" y1="113" x2="616" y2="113" stroke="#8c1515" stroke-width="2" marker-end="url(#arrowRed)"/>
+
+        <!-- Stage 3 -->
+        <rect x="622" y="16" width="268" height="194" rx="10" fill="#fef2f2" stroke="#8c1515" stroke-width="1.6"/>
+        <text x="756" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#8c1515">阶段 ③ 生成与 Agent 循环（第 4 节）</text>
+        <text x="756" y="57" text-anchor="middle" font-size="10.5" fill="#475569">解决：自主决定“查不查、改写、停不停”</text>
+
+        <rect x="638" y="70" width="236" height="36" rx="6" fill="#fff" stroke="#fca5a5"/>
+        <text x="756" y="86" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">边生成边自检</text>
+        <text x="756" y="100" text-anchor="middle" font-size="10" fill="#8c1515">Self-RAG（自反思 Token）</text>
+
+        <rect x="638" y="114" width="236" height="36" rx="6" fill="#fff" stroke="#fca5a5"/>
+        <text x="756" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">查差了就纠错/转查网页</text>
+        <text x="756" y="144" text-anchor="middle" font-size="10" fill="#b45309">CRAG（三档置信度路由）</text>
+
+        <rect x="638" y="158" width="236" height="36" rx="6" fill="#fff" stroke="#fca5a5"/>
+        <text x="756" y="174" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">RL 端到端学多轮搜索</text>
+        <text x="756" y="188" text-anchor="middle" font-size="10" fill="#8c1515">Search-R1（&lt;think&gt; ↔ &lt;search&gt;）</text>
+      </svg>
+      <div class="diagram-caption">图 1：CS329Z Lecture 3 全课知识地图——先定坐标，再学细节</div>
+    </div>
+  </section>
+
+  <!-- 1. Why RAG -->
+  <section id="s1">
+    <h2><span class="num">1</span>为什么前沿大模型依然需要 RAG？</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>不要逼 LLM 把所有知识都死记硬背进参数里，而是把“推理大脑”和“外部资料库”解耦——<strong>现查现用、随时更新、有据可查</strong>。
+    </div>
+
+    <div class="grid-2">
+      <div class="card red">
+        <h4>❌ 只靠 LLM 参数记忆（闭卷考试）</h4>
+        <p><strong>问：</strong>“本周哪场 Office Hour 排队人最少？”</p>
+        <p style="margin-top:6px;"><strong>答：</strong><em>“试试周三下午吧，周中通常人比较少。”</em>（凭常识瞎猜，没有依据）</p>
+      </div>
+      <div class="card green">
+        <h4>✅ LLM + Retrieval（开卷查实时资料）</h4>
+        <p><strong>先检索队列日志：</strong><code>周二 4pm 均排 14 人；周四 9am 均排 3 人</code></p>
+        <p style="margin-top:6px;"><strong>答：</strong><em>“周四早 9 点，平均只有约 3 人排队。”</em>（精准、可更新、可附引用）</p>
+      </div>
+    </div>
+
+    <p class="body-text">
+      <strong>那模型支持百万级长上下文了，还需要 RAG 吗？（课堂 Q&amp;A 核心结论）</strong><br/>
+      依然需要。原因有三：① 真实业务数据持续变更且体量远超单次窗口；② 全塞进 Prompt 会触发 <strong>Context Rot（上下文腐烂）</strong>与昂贵的 <code>O(n²)</code> 推理开销；③ RAG 负责把海量资料“提纯”为几段高信噪比证据，长上下文负责“深度消化”，二者互补。
+    </p>
+
+    <h3 class="sub">RAG 架构的三代演进</h3>
+    <div class="grid-3">
+      <div class="card">
+        <h4>1. 早期开卷 QA（DrQA, 2017）</h4>
+        <p>固定 <code>TF-IDF</code> 检索文档 → 喂给阅读理解模型抽答案。检索器和阅读器完全割裂。</p>
+      </div>
+      <div class="card blue">
+        <h4>2. 经典 RAG（Lewis et al., 2020）</h4>
+        <p>用神经检索器 <code>DPR</code> + 生成器 <code>BART</code> 联合训练：按检索概率对多篇文档加权生成（<code>RAG-Sequence</code> 整句选一篇，<code>RAG-Token</code> 逐词可切换文档）。</p>
+      </div>
+      <div class="card purple">
+        <h4>3. 现代模块化 RAG（Gao, 2024）</h4>
+        <p>从 <strong>Naive</strong>（查完直拼）演进到 <strong>Advanced</strong>（查前改写 + 查后重排）和 <strong>Modular</strong>（路由/记忆/迭代检索像乐高自由拼装）。</p>
+      </div>
+    </div>
+
+    <details class="deep-dive">
+      <summary>📐 展开进阶细节：经典 RAG 边际化公式 &amp; Open-Domain QA 论文跑分</summary>
+      <div class="deep-body">
+        <div class="formula">p(y | x) ≈ ∑_{z ∈ top-K} p(z | x) · p(y | x, z)    其中 p(z | x) ∝ exp(d(z)ᵀ q(x))</div>
+        <p style="margin-bottom:8px;">通过最小化负边缘对数似然 <code>∑ −log p(y_j | x_j)</code> 联合优化检索器与生成器。在开放域 QA（Exact Match）上，RAG-Sequence 全面超越闭卷 T5-11B 与开卷 REALM/DPR：</p>
+        <table>
+          <thead>
+            <tr><th>模型</th><th class="num-cell">NQ</th><th class="num-cell">TriviaQA</th><th class="num-cell">WQ</th><th class="num-cell">CuratedTrec</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>T5-11B（闭卷）</td><td class="num-cell">34.5</td><td class="num-cell">50.1</td><td class="num-cell">37.4</td><td class="num-cell">-</td></tr>
+            <tr><td>DPR（开卷）</td><td class="num-cell">41.5</td><td class="num-cell">57.9</td><td class="num-cell">41.1</td><td class="num-cell">50.6</td></tr>
+            <tr class="highlight-row"><td><strong>RAG-Sequence</strong></td><td class="num-cell"><strong>44.5</strong></td><td class="num-cell"><strong>68.0</strong></td><td class="num-cell">45.2</td><td class="num-cell"><strong>52.2</strong></td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:12px; color:var(--subtle);">Jeopardy 题干生成人工盲测：事实性 RAG 胜出 <strong>42.7%</strong>（纯 BART 仅 7.1%）；具体性 RAG 胜出 <strong>37.4%</strong>（BART 16.8%）。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 2. Indexing -->
+  <section id="s2">
+    <h2><span class="num">2</span>离线建索引：怎么切块不丢信息？怎么查得快？</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>检索上限在“建库”那一刻就已经定了一半。建索引要依次解决三个非常具体的问题：<strong>切碎了断章取义怎么办？全局归纳题怎么办？库太大查得慢怎么办？</strong>
+    </div>
+
+    <h3 class="sub">问题 A：切块太碎导致“断章取义” → Contextual Retrieval vs. Late Chunking</h3>
+    <p class="body-text">
+      常规切块（定长 100–500 tokens + 10–20% 重叠，或按标题切分）有一个致命伤：单拿出一块 <code>“该公司营收比上季增长 3%”</code>，里面既没有公司名也没有季度，用户问 <em>“ACME 2023 Q2 营收增长多少？”</em> 时根本匹配不到。
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 218" width="900" height="218">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+        </defs>
+
+        <!-- Left: Contextual Retrieval -->
+        <rect x="10" y="10" width="432" height="198" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.4"/>
+        <text x="226" y="33" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">解法 1：Contextual Retrieval（Anthropic）</text>
+        <text x="226" y="49" text-anchor="middle" font-size="10.2" fill="#64748b">入库前用 LLM 给每块补一句 50–100 字“全文定位说明”</text>
+
+        <!-- Clean 4-bar comparison -->
+        <line x1="48" y1="166" x2="418" y2="166" stroke="#94a3b8"/>
+        <rect x="66" y="78" width="60" height="88" rx="4" fill="#cbd5e1"/>
+        <text x="96" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">5.7%</text>
+        <text x="96" y="182" text-anchor="middle" font-size="9.5" fill="#64748b">纯向量</text>
+
+        <rect x="152" y="89" width="60" height="77" rx="4" fill="#fde68a"/>
+        <text x="182" y="83" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">5.0%</text>
+        <text x="182" y="182" text-anchor="middle" font-size="9.5" fill="#64748b">+BM25</text>
+
+        <rect x="242" y="109" width="60" height="57" rx="4" fill="#93c5fd"/>
+        <text x="272" y="103" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">3.7%</text>
+        <text x="272" y="182" text-anchor="middle" font-size="9.5" fill="#1e40af">上下文向量</text>
+
+        <rect x="330" y="121" width="60" height="45" rx="4" fill="#10b981"/>
+        <text x="360" y="115" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">2.9%</text>
+        <text x="360" y="182" text-anchor="middle" font-size="9.5" font-weight="700" fill="#065f46">上下文+BM25</text>
+
+        <rect x="242" y="64" width="150" height="22" rx="4" fill="#fef2f2" stroke="#fca5a5"/>
+        <text x="317" y="79" text-anchor="middle" font-size="10.2" font-weight="700" fill="#8c1515">Top-20 失败率直降 49%</text>
+        <text x="226" y="199" text-anchor="middle" font-size="9.5" fill="#64748b">优点：同时增强向量与 BM25；缺点：入库需调 LLM（可用缓存降本）</text>
+
+        <!-- Right: Late Chunking -->
+        <rect x="458" y="10" width="432" height="198" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+        <text x="674" y="33" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">解法 2：Late Chunking（零 LLM 成本）</text>
+        <text x="674" y="49" text-anchor="middle" font-size="10.2" fill="#64748b">先用长上下文编码器编“整篇文档”，再按切块位置对 token 向量求平均</text>
+
+        <rect x="484" y="68" width="380" height="34" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+        <text x="674" y="89" text-anchor="middle" font-size="11" font-weight="600" fill="#1e3a8a">① 整篇文档一次性编码 → 自注意力让“该公司”自动绑定 ACME</text>
+
+        <line x1="674" y1="102" x2="674" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
+
+        <rect x="484" y="122" width="118" height="34" rx="6" fill="#ecfdf5" stroke="#10b981"/>
+        <text x="543" y="143" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">块 1 池化 → v₁</text>
+        <rect x="615" y="122" width="118" height="34" rx="6" fill="#ecfdf5" stroke="#10b981"/>
+        <text x="674" y="143" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">块 2 池化 → v₂</text>
+        <rect x="746" y="122" width="118" height="34" rx="6" fill="#ecfdf5" stroke="#10b981"/>
+        <text x="805" y="143" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">块 3 池化 → v₃</text>
+
+        <text x="674" y="178" text-anchor="middle" font-size="10.2" fill="#334155">优点：零 LLM 费用、不增文本长度（BEIR 均分 52.2 → 54.0）</text>
+        <text x="674" y="196" text-anchor="middle" font-size="9.5" fill="#64748b">缺点：语义藏在向量里，无法帮 BM25 补回缺失的字面关键词</text>
+      </svg>
+      <div class="diagram-caption">图 2：解决切块“断章取义”的两条路线——显式补前缀（左） vs. 先全文编码后池化（右）</div>
+    </div>
+
+    <h3 class="sub">问题 B：跨文档“全局主题题” → RAPTOR 与 GraphRAG</h3>
+    <div class="grid-2">
+      <div class="card blue">
+        <h4>🌲 RAPTOR（递归聚类摘要树）</h4>
+        <p><strong>做法：</strong>把底层的切块聚类 → 用 LLM 总结每一簇 → 再往上递归汇总成一棵树。</p>
+        <p style="margin-top:6px;"><strong>效果：</strong>查细节命中<strong>叶子</strong>，问“整篇故事核心主题是什么”命中<strong>高层摘要节点</strong>（讲义灰姑娘示例）。</p>
+      </div>
+      <div class="card purple">
+        <h4>🕸️ GraphRAG（实体图 + 社区摘要）</h4>
+        <p><strong>做法：</strong>离线用 LLM 抽实体与关系建图 → 划分社区并写社区摘要 → 查询时先答各社区再汇总全局答案。</p>
+        <p style="margin-top:6px;"><strong>⚠️ 课堂警示：</strong>构图贵，且早期 LLM 抽错实体会导致<strong>级联误差</strong>——简单事实检索别盲目上 GraphRAG。</p>
+      </div>
+    </div>
+
+    <h3 class="sub">问题 C：百万向量如何毫秒搜索？→ HNSW（最主流 ANN）</h3>
+    <p class="body-text">
+      逐条比对全库向量（Exact Search）耗时 <code>O(N·d)</code> 太慢，生产环境普遍用<strong>近似最近邻（ANN）</strong>以极小召回折损换百倍提速。最常用的 <strong>HNSW</strong> 本质就是给向量建了一套“<strong>高速路（顶层稀疏长跳）→ 省道（中层）→ 街道（底层全量节点）</strong>”的多层导航图：查询从顶层快速大步逼近目标，走不动就下沉一层，只需 <code>~log N</code> 跳即可高召回命中。（此外还有先聚类再扫桶的 <code>IVF</code> 和压缩显存的 <code>PQ</code>。）
+    </p>
+
+    <details class="deep-dive">
+      <summary>📋 展开进阶细节：Anthropic 官方 Contextual Retrieval 提示词 &amp; 5 类 Embedding 速查</summary>
+      <div class="deep-body">
+        <p><strong>1. Contextual Retrieval 提示词模板（配合 Prompt Caching 缓存全文成本极低）：</strong></p>
+        <pre class="code-block">&lt;document&gt;{{WHOLE_DOCUMENT}}&lt;/document&gt;
+Here is the chunk we want to situate within the whole document: &lt;chunk&gt;{{CHUNK_CONTENT}}&lt;/chunk&gt;
+Please give a short succinct context to situate this chunk within the overall document for the purposes of improving search retrieval of the chunk. Answer only with the succinct context and nothing else.</pre>
+        <p style="margin-top:10px;"><strong>2. 常见 Embedding 粒度：</strong>静态词向量（word2vec/GloVe）→ 上下文 token（BERT）→ <strong>段落/切块（Sentence-BERT / DPR / E5，RAG 主力）</strong> → 多模态共享空间（CLIP）→ 图节点（GNN）。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 3. Retrieval & Reranking -->
+  <section id="s3">
+    <h2><span class="num">3</span>在线检索与重排：怎么做到又快又准？</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>检索界永远绕不开两对矛盾——<strong>“查字面 vs. 查意思”</strong>和<strong>“扫得快 vs. 排得准”</strong>。工业界的标准答案是：<strong>双路混合初召回（BM25 + Dense + RRF）➔ 精细重排（ColBERT / Cross-Encoder）</strong>。
+    </div>
+
+    <h3 class="sub">矛盾 1：字面匹配 vs. 语义理解 → BM25 + DPR 混合检索</h3>
+    <div class="grid-2">
+      <div class="card">
+        <h4>BM25（稀疏词面 · 至今仍是主力）</h4>
+        <ul>
+          <li><strong>原理直觉：</strong>词越罕见权重越高（IDF），但同一词重复太多次会“收益递减”（词频饱和），同时惩罚超长水文（长度归一化）。</li>
+          <li><strong>赢在：</strong>错误码、产品型号、人名等<strong>精确字面量</strong>，极快（~62ms）。</li>
+          <li><strong>输在：</strong>换种说法（同义改写）就搜不到。</li>
+        </ul>
+      </div>
+      <div class="card blue">
+        <h4>DPR（稠密向量 · 双塔语义匹配）</h4>
+        <ul>
+          <li><strong>原理直觉：</strong>用对比学习训练独立的问题/段落编码器，专门混入“字面像但不含答案的 BM25 难负例”，逼模型学真语义。</li>
+          <li><strong>惊人效率：</strong>仅 <strong>1,000 条 QA 对</strong>即可超越 BM25，在 5 个基准中赢了 4 个（唯一输掉的 SQuAD 在叠加 BM25 后反超）。</li>
+          <li><strong>输在：</strong>容易漏掉生僻专有名词和编号。</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="body-text">
+      <strong>如何把两路结果合二为一？用 RRF（倒数排名融合）：</strong>不用费劲调两种分数的权重，直接按各自排名相加 <code>RRF(d) = ∑ 1 / (60 + rank)</code>，简单、免调参、对任意数量检索器都通用。
+    </p>
+
+    <h3 class="sub">矛盾 2：速度 vs. 精度 → 工业界两阶段检索漏斗</h3>
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 202" width="900" height="202">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+        </defs>
+
+        <!-- Step 1 -->
+        <rect x="12" y="20" width="246" height="162" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="135" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">① 粗排召回（全库 → Top 100）</text>
+        <rect x="28" y="60" width="214" height="34" rx="6" fill="#fff" stroke="#93c5fd"/>
+        <text x="135" y="81" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">BM25（字面）+ Bi-Encoder（向量）</text>
+        <rect x="28" y="104" width="214" height="32" rx="6" fill="#dbeafe"/>
+        <text x="135" y="124" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e40af">RRF 排名融合（k = 60）</text>
+        <text x="135" y="160" text-anchor="middle" font-size="10.5" fill="#475569">⚡ 数十毫秒 · 负责“不漏掉好证据”</text>
+
+        <line x1="258" y1="101" x2="294" y2="101" stroke="#475569" stroke-width="2" marker-end="url(#arr3)"/>
+
+        <!-- Step 2 -->
+        <rect x="300" y="20" width="336" height="162" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+        <text x="468" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">② 精细重排（Top 100 → Top 5~10）</text>
+
+        <rect x="316" y="58" width="304" height="50" rx="6" fill="#fff" stroke="#34d399"/>
+        <text x="468" y="76" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">ColBERT（延迟交互 MaxSim）— 甜点方案</text>
+        <text x="468" y="95" text-anchor="middle" font-size="10" fill="#334155">离线存每个 token 向量；重排 61ms（算力仅 1×）≈ BERT 精度</text>
+
+        <rect x="316" y="116" width="304" height="50" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+        <text x="468" y="134" text-anchor="middle" font-size="11" font-weight="700" fill="#8c1515">Cross-Encoder（拼接全注意力）— 极致精度</text>
+        <text x="468" y="153" text-anchor="middle" font-size="10" fill="#7f1d1d">无法预计算；重排 1k 篇需 10,700ms（13,900× 算力），仅扫小短名单</text>
+
+        <line x1="636" y1="101" x2="672" y2="101" stroke="#475569" stroke-width="2" marker-end="url(#arr3)"/>
+
+        <!-- Step 3 -->
+        <rect x="678" y="20" width="210" height="162" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+        <text x="783" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">③ 送入 LLM 生成</text>
+        <text x="783" y="88" text-anchor="middle" font-size="11" font-weight="600" fill="#78350f">只喂最精炼的 5~10 块</text>
+        <text x="783" y="112" text-anchor="middle" font-size="10.2" fill="#92400e">• 避免噪声干扰</text>
+        <text x="783" y="132" text-anchor="middle" font-size="10.2" fill="#92400e">• 减少中间迷失</text>
+        <text x="783" y="152" text-anchor="middle" font-size="10.2" fill="#92400e">• 省钱且低延迟</text>
+      </svg>
+      <div class="diagram-caption">图 3：用“粗排保召回 + 精排保准确”化解速度与精度的根本矛盾（MS MARCO 实测对比）</div>
+    </div>
+
+    <details class="deep-dive">
+      <summary>📐 展开进阶细节：BM25 / DPR / ColBERT 核心公式 &amp; 5 大检索评估指标</summary>
+      <div class="deep-body">
+        <p><strong>核心公式：</strong></p>
+        <div class="formula">BM25: score(D,Q) = ∑ IDF(qᵢ) · [ f(qᵢ,D)(k₁+1) ] / [ f(qᵢ,D) + k₁(1 − b + b·|D|/avgdl) ]</div>
+        <div class="formula">DPR 对比损失: L_i = −log [ exp(s(q_i, p_i⁺)) / (exp(s(q_i, p_i⁺)) + ∑ exp(s(q_i, p_{i,j}⁻))) ]</div>
+        <div class="formula">ColBERT MaxSim: S_{q,d} = ∑_{i ∈ q} max_j (q_i · d_j)   （查询每个词分别找文档里最匹配的词再求和）</div>
+        <p style="margin-top:10px;"><strong>检索器 5 大评估指标速查：</strong></p>
+        <table>
+          <thead>
+            <tr><th style="width:18%">指标</th><th>通俗含义（什么时候看它？）</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Hit@k / Failed@k</strong></td><td>Top-k 里有没有命中至少 1 篇相关文档（<code>Failed@k = 1 − Hit@k</code>），衡量底线漏检率</td></tr>
+            <tr><td><strong>Recall@k</strong></td><td>所有相关证据里找回了多少比例——<strong>多跳/综合问答</strong>必看</td></tr>
+            <tr><td><strong>MRR@k</strong></td><td>第一篇相关文档排名的倒数均值——衡量“正确答案是不是排在最前面”</td></tr>
+            <tr><td><strong>nDCG@k</strong></td><td>支持多档相关性且排得越靠后权重越低——综合排序质量的黄金指标</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:12px; color:var(--subtle);">MS MARCO 实测参考：BM25 MRR@10 = 18.7（62ms）；ColBERT 端到端 = <strong>36.0</strong>（458ms，重排 61ms / 7B FLOPs）；BERT-base Cross-Encoder = 36.0（重排 1k 篇需 10,700ms / 97T FLOPs）。ColBERT 的代价是索引体积按 token 数膨胀。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 4. Agentic RAG -->
+  <section id="s4">
+    <h2><span class="num">4</span>Agentic RAG：从“死管道”进化到“会思考的搜索循环”</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>传统 RAG 无论问什么都死板地“查一次、答一次”；<strong>Agentic RAG 把检索变成 Agent 的一个工具动作</strong>，让模型自主做 3 个决策：<strong>① 要不要查？② 怎么改写关键词？③ 证据够不够、要不要再查一轮？</strong>
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 184" width="900" height="184">
+        <defs>
+          <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+          <marker id="arr4r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#8c1515"/>
+          </marker>
+        </defs>
+
+        <!-- Static RAG -->
+        <rect x="12" y="14" width="876" height="52" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="28" y="45" font-size="12" font-weight="700" fill="#64748b">静态 RAG（单行道）</text>
+        <rect x="196" y="25" width="120" height="30" rx="5" fill="#e2e8f0"/><text x="256" y="44" text-anchor="middle" font-size="11" fill="#334155">用户问题 Q</text>
+        <line x1="316" y1="40" x2="366" y2="40" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr4)"/>
+        <rect x="372" y="25" width="150" height="30" rx="5" fill="#eff6ff" stroke="#93c5fd"/><text x="447" y="44" text-anchor="middle" font-size="11" fill="#1e3a8a">固定检索一次</text>
+        <line x1="522" y1="40" x2="572" y2="40" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr4)"/>
+        <rect x="578" y="25" width="150" height="30" rx="5" fill="#ecfdf5" stroke="#6ee7b7"/><text x="653" y="44" text-anchor="middle" font-size="11" fill="#065f46">硬着头皮生成</text>
+        <text x="808" y="44" text-anchor="middle" font-size="10.5" fill="#94a3b8">查错就认命</text>
+
+        <!-- Agentic RAG -->
+        <rect x="12" y="80" width="876" height="92" rx="8" fill="#fef2f2" stroke="#8c1515" stroke-width="1.5"/>
+        <text x="28" y="128" font-size="12" font-weight="700" fill="#8c1515">Agentic RAG（闭环）</text>
+        <rect x="196" y="109" width="136" height="34" rx="6" fill="#fff" stroke="#fca5a5"/>
+        <text x="264" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">思考：缺什么信息？</text>
+        <line x1="332" y1="126" x2="372" y2="126" stroke="#8c1515" stroke-width="1.6" marker-end="url(#arr4r)"/>
+
+        <rect x="378" y="109" width="144" height="34" rx="6" fill="#fffbeb" stroke="#d97706"/>
+        <text x="450" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">发起精准搜索</text>
+        <line x1="522" y1="126" x2="562" y2="126" stroke="#8c1515" stroke-width="1.6" marker-end="url(#arr4r)"/>
+
+        <rect x="568" y="109" width="144" height="34" rx="6" fill="#ecfdf5" stroke="#059669"/>
+        <text x="640" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">检验结果够不够？</text>
+        <line x1="712" y1="126" x2="754" y2="126" stroke="#059669" stroke-width="1.6" marker-end="url(#arr4)"/>
+
+        <rect x="760" y="109" width="112" height="34" rx="6" fill="#8c1515"/>
+        <text x="816" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">输出最终答案</text>
+
+        <!-- Loop back arrow -->
+        <path d="M 640 109 L 640 92 L 264 92 L 264 105" fill="none" stroke="#8c1515" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arr4r)"/>
+        <text x="452" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#8c1515">不够 / 跑偏 → 改写 Query 继续多跳检索</text>
+      </svg>
+      <div class="diagram-caption">图 4：静态 RAG 与 Agentic RAG 的本质区别——检索成为受推理控制的循环动作</div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card blue">
+        <h4>① Self-RAG（自反思）</h4>
+        <p><strong>核心机制：</strong>训练模型输出特殊“反思标签”，边写边决定要不要检索、检索结果相不相关、生成的句子有没有证据支撑，择优续写。</p>
+      </div>
+      <div class="card amber">
+        <h4>② CRAG（纠错路由）</h4>
+        <p><strong>核心机制：</strong>外挂一个轻量“质检员”给检索文档打分：<code>Correct</code> 就提纯去噪；<code>Incorrect</code> 就扔掉文档改查 Web；<code>Ambiguous</code> 就内外结合。</p>
+      </div>
+      <div class="card red">
+        <h4>③ Search-R1（RL 学搜索）</h4>
+        <p><strong>核心机制：</strong>用强化学习（PPO/GRPO）直接让模型在真实搜索引擎里试错，自发学会在 <code>&lt;think&gt;</code> 与 <code>&lt;search&gt;</code> 间多轮切换，多跳问答（Musique）比常规 RAG 暴涨 <strong>3 倍+</strong>。</p>
+      </div>
+    </div>
+
+    <details class="deep-dive">
+      <summary>🔬 展开进阶细节：Search-R1 多跳搜索真实轨迹 &amp; Qwen2.5-7B 基准数据</summary>
+      <div class="deep-body">
+        <p><strong>例子：</strong>问 <em>“Jed Hoyer 和 John William Henry II 谁更年长？”</em>——单轮检索查不到两人出生年份，Search-R1 自主分三步查清：</p>
+        <pre class="code-block"><span class="hl-think">&lt;think&gt;</span> 需要比较两人年龄，先查他们资料。<span class="hl-think">&lt;/think&gt;</span>
+<span class="hl-search">&lt;search&gt; Jed Hoyer or John William Henry II &lt;/search&gt;</span>  → <span class="hl-info">只查到生涯记录，缺出生年</span>
+<span class="hl-search">&lt;search&gt; John William Henry II &lt;/search&gt;</span>              → <span class="hl-info">命中：生于 1949 年 9 月 13 日</span>
+<span class="hl-search">&lt;search&gt; Jed Hoyer birth year &lt;/search&gt;</span>               → <span class="hl-info">命中：生于 1973 年 12 月 7 日</span>
+<span class="hl-ans">&lt;answer&gt; John William Henry II &lt;/answer&gt;</span></pre>
+        <table>
+          <thead>
+            <tr><th>方法（Qwen2.5-7B）</th><th class="num-cell">NQ</th><th class="num-cell">PopQA</th><th class="num-cell">HotpotQA</th><th class="num-cell">2wiki</th><th class="num-cell">Musique</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>常规单轮 RAG</td><td class="num-cell">0.349</td><td class="num-cell">0.392</td><td class="num-cell">0.299</td><td class="num-cell">0.235</td><td class="num-cell">0.058</td></tr>
+            <tr><td>纯推理 R1-base（不搜索）</td><td class="num-cell">0.297</td><td class="num-cell">0.202</td><td class="num-cell">0.242</td><td class="num-cell">0.273</td><td class="num-cell">0.083</td></tr>
+            <tr class="highlight-row"><td><strong>Search-R1-base</strong></td><td class="num-cell"><strong>0.480</strong></td><td class="num-cell"><strong>0.457</strong></td><td class="num-cell"><strong>0.433</strong></td><td class="num-cell">0.382</td><td class="num-cell"><strong>0.196</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- 5. Failure Modes & Practical Cheat Sheet -->
+  <section id="s5">
+    <h2><span class="num">5</span>实战落地：9 大失效模式排障 &amp; 1 分钟技术选型表</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>RAG 出了错别瞎改 Prompt——先按<strong>检索侧 / 阅读侧 / 循环侧</strong>三段定位故障点，再按业务复杂度逐级加工具，切忌过度设计。
+    </div>
+
+    <h3 class="sub">5.1 RAG 9 大典型翻车现场（排障清单）</h3>
+    <div class="grid-3">
+      <div class="card blue">
+        <h4>🔍 检索侧（没找对）</h4>
+        <ul>
+          <li><strong>召回天花板</strong>：真证据没进 Top-K，后面再强也白搭。</li>
+          <li><strong>索引陈旧</strong>：文档改了但向量库没同步更新。</li>
+          <li><strong>权限泄露</strong>：把机密文档召回给无权用户（必须检索前做 ACL 过滤）。</li>
+        </ul>
+      </div>
+      <div class="card amber">
+        <h4>📖 阅读侧（没看懂）</h4>
+        <ul>
+          <li><strong>中间迷失</strong>：关键句被夹在长上下文中间遭忽略。</li>
+          <li><strong>噪声干扰</strong>：长得像但无关的片段把模型带偏。</li>
+          <li><strong>证据冲突</strong>：多文档打架，或外部文档与模型旧记忆打架。</li>
+        </ul>
+      </div>
+      <div class="card red">
+        <h4>🔄 循环侧（Agent 失控）</h4>
+        <ul>
+          <li><strong>误差累积</strong>：第一步查偏，后续多跳越走越远。</li>
+          <li><strong>缺乏终止规则</strong>：一直查不停，烧干 Token（需设最大跳数）。</li>
+          <li><strong>间接提示注入</strong>：外部检索文本里暗藏恶意指令劫持 Agent。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="sub">5.2 工程落地 1 分钟选型指南</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:28%">你的业务场景</th>
+          <th style="width:40%">推荐组合（从简到繁）</th>
+          <th>避坑提示</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>通用问答 / 企业知识库 MVP</strong></td>
+          <td>结构切块 + <code>BM25 + Dense</code>（RRF 融合）+ <code>HNSW</code></td>
+          <td>先跑通基线并测 <code>Hit@k</code>，不要一上来就堆复杂框架</td>
+        </tr>
+        <tr>
+          <td><strong>金融/法务/技术文档（代词多、召回低）</strong></td>
+          <td>叠加 <strong>Contextual Retrieval</strong> + <strong>ColBERT / Cross-Encoder 精排</strong></td>
+          <td>配合 Prompt Caching 压低入库成本；预算极紧时换 Late Chunking</td>
+        </tr>
+        <tr>
+          <td><strong>跨长文档全局归纳 / 关系梳理</strong></td>
+          <td>按需引入 <strong>RAPTOR</strong>（主题总结）或 <strong>GraphRAG</strong>（实体网络）</td>
+          <td>构图成本高且有抽错风险，仅在扁平检索确已失效时启用</td>
+        </tr>
+        <tr>
+          <td><strong>多跳推理 / 需动态追问与纠错</strong></td>
+          <td>升级 <strong>Agentic RAG</strong>（CRAG 质检 / 多轮搜索工具 / Search-R1）</td>
+          <td>务必加上<strong>最大搜索次数限制</strong>与<strong>间接提示注入隔离</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway green">
+      <strong>🧭 课末金句（项目与工程通用）：</strong>“只跑通一次的 Demo 不算成功”——先拿到真实数据、定好量化指标（<code>Recall@k / MRR</code> + 端到端评估），在多基线上定位具体错在检索、阅读还是循环，才算真正掌握 RAG 工程。
+    </div>
+
+    <details class="deep-dive">
+      <summary>📚 展开延伸阅读：本讲 12 篇核心论文与官方工程博客直达</summary>
+      <div class="deep-body">
+        <ul style="padding-left:18px; line-height:1.9;">
+          <li><strong>奠基与综述</strong>：<a href="https://github.com/facebookresearch/DrQA" target="_blank">DrQA (2017)</a> · <a href="https://arxiv.org/abs/2005.11401" target="_blank">Lewis et al. RAG (2020)</a> · <a href="https://arxiv.org/abs/2312.10997" target="_blank">RAG Survey (Gao et al., 2024)</a></li>
+          <li><strong>切块与全局索引</strong>：<a href="https://www.anthropic.com/engineering/contextual-retrieval" target="_blank">Anthropic Contextual Retrieval</a> · <a href="https://arxiv.org/abs/2409.04701" target="_blank">Late Chunking (2024)</a> · <a href="https://proceedings.iclr.cc/paper_files/paper/2024/file/8a2acd174940dbca361a6398a4f9df91-Paper-Conference.pdf" target="_blank">RAPTOR (ICLR 2024)</a> · <a href="https://arxiv.org/abs/2404.16130" target="_blank">Microsoft GraphRAG (2024)</a></li>
+          <li><strong>检索与重排</strong>：<a href="https://mbrenndoerfer.com/writing/bm25-search-algorithm-elasticsearch-implementation" target="_blank">BM25 图解指南</a> · <a href="https://arxiv.org/abs/2004.04906" target="_blank">DPR (2020)</a> · <a href="https://arxiv.org/abs/2004.12832" target="_blank">ColBERT (SIGIR 2020)</a></li>
+          <li><strong>Agentic RAG</strong>：<a href="https://arxiv.org/abs/2310.11511" target="_blank">Self-RAG (2024)</a> · <a href="https://arxiv.org/abs/2401.15884" target="_blank">CRAG (2024)</a> · <a href="https://arxiv.org/abs/2503.09516" target="_blank">Search-R1 (2025)</a></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <footer class="disclaimer">
+    <strong>声明：</strong>个人学习整理的非官方精要笔记，基于公开课程
+    <a href="https://cs329z.stanford.edu/" target="_blank">Stanford CS329Z: Engineering AI Agents (Fall 2026)</a>
+    Lecture 3（Diyi Yang 主讲）视频及官方讲义归纳重绘，仅用于学习与技术交流。
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    const btn = document.getElementById('toggleAll');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      const items = document.querySelectorAll('details.deep-dive');
+      const shouldOpen = Array.from(items).some(d => !d.open);
+      items.forEach(d => { d.open = shouldOpen; });
+      btn.textContent = shouldOpen ? '收起全部细节' : '展开全部细节';
+    });
+  })();
+</script>
+</body>
+</html>
