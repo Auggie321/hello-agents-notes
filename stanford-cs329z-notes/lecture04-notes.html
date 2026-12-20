@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stanford CS329Z Lecture 4 — AI Agent 如何调用工具：Function Calling 与 MCP</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --accent: #8c1515; /* Stanford Cardinal */
+      --accent-soft: #fef2f2;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      padding: 0 16px 72px;
+    }
+
+    /* Sticky TOC */
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      margin: 0 -16px 24px;
+      padding: 10px 16px;
+    }
+
+    .toc-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toc-brand {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .toc-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .toc-links a {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 9px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc-links a:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .toggle-all-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .toggle-all-btn:hover { background: #fee2e2; }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .badge.gray { background: #f1f5f9; color: var(--muted); }
+
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .subtitle { font-size: 13.8px; color: var(--muted); margin-bottom: 12px; }
+    .meta { font-size: 12.5px; color: var(--subtle); }
+    .meta a { color: var(--blue); text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      scroll-margin-top: 60px;
+    }
+
+    h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    h2 .num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .core-idea {
+      background: #f8fafc;
+      border-left: 3.5px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13.5px;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+    .core-idea strong { color: var(--accent); }
+
+    h3.sub {
+      font-size: 14.5px; font-weight: 700; margin: 22px 0 10px; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    h3.sub::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 15px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    p.body-text {
+      font-size: 13.5px;
+      color: #334155;
+      margin-bottom: 12px;
+    }
+
+    .diagram-box {
+      background: #fcfcfd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 14px 12px;
+      margin: 14px 0 18px;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      text-align: center;
+      font-size: 12px;
+      color: var(--subtle);
+      margin-top: 10px;
+    }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: inherit; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 15px 17px;
+      background: #fafbfc;
+    }
+    .card.red { border-top: 3px solid var(--accent); background: #fffafa; }
+    .card.blue { border-top: 3px solid var(--blue); background: #f8fbff; }
+    .card.green { border-top: 3px solid var(--green); background: #f7fefb; }
+    .card.amber { border-top: 3px solid var(--amber); background: #fffdf7; }
+    .card.purple { border-top: 3px solid var(--purple); background: #fbf9ff; }
+
+    .card h4 { font-size: 13.8px; font-weight: 700; margin-bottom: 7px; color: var(--text); }
+    .card p, .card ul { font-size: 12.8px; color: var(--muted); }
+    .card ul { padding-left: 17px; }
+    .card li { margin-bottom: 6px; }
+
+    .takeaway {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      padding: 11px 15px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #78350f;
+      margin-top: 16px;
+    }
+    .takeaway.green {
+      background: var(--green-soft);
+      border-left-color: var(--green);
+      color: #065f46;
+    }
+    .takeaway.blue {
+      background: var(--blue-soft);
+      border-left-color: var(--blue);
+      color: #1e3a8a;
+    }
+
+    /* Progressive disclosure drawers */
+    details.deep-dive {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    details.deep-dive summary {
+      padding: 10px 15px;
+      font-size: 12.8px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    details.deep-dive summary::-webkit-details-marker { display: none; }
+    details.deep-dive summary::after {
+      content: "展开 ▾";
+      font-size: 11.5px;
+      color: var(--blue);
+      font-weight: 600;
+    }
+    details.deep-dive[open] summary {
+      background: #f1f5f9;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+    details.deep-dive[open] summary::after { content: "收起 ▴"; }
+    .deep-body {
+      padding: 14px 16px;
+      background: #ffffff;
+      font-size: 12.8px;
+      color: #334155;
+    }
+
+    .formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      color: #0f172a;
+      overflow-x: auto;
+    }
+
+    pre.code-block {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      line-height: 1.55;
+      margin: 8px 0;
+      white-space: pre-wrap;
+    }
+    pre.code-mini {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 9px 11px;
+      border-radius: 7px;
+      overflow-x: auto;
+      line-height: 1.5;
+      margin: 6px 0 8px;
+      white-space: pre-wrap;
+    }
+    .io-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-top: 8px;
+    }
+    .hl-key { color: #93c5fd; }
+    .hl-str { color: #86efac; }
+    .hl-cmd { color: #fde047; font-weight: 600; }
+    .hl-cmt { color: #94a3b8; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; color: #0f172a;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; margin: 10px 0 12px; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 600; color: var(--text); }
+    tbody tr:hover { background: #f8fafc; }
+    td a { color: var(--blue); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    tr.highlight-row { background: #f0fdf4; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 7px; border-radius: 4px; background: #e2e8f0; color: #334155;
+      white-space: nowrap;
+    }
+    .tag.red { background: var(--accent-soft); color: var(--accent); }
+    .tag.blue { background: var(--blue-soft); color: var(--blue); }
+    .tag.green { background: var(--green-soft); color: var(--green); }
+    .tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .tag.amber { background: var(--amber-soft); color: #b45309; }
+
+    footer.disclaimer {
+      margin-top: 24px;
+      padding: 14px 18px;
+      font-size: 12px;
+      color: var(--subtle);
+      text-align: center;
+      border-top: 1px solid var(--border);
+      line-height: 1.7;
+    }
+    footer.disclaimer a { color: var(--blue); text-decoration: none; }
+    footer.disclaimer a:hover { text-decoration: underline; }
+
+    @media print {
+      nav.toc { display: none; }
+      body { background: #fff; padding: 0; }
+      section, header { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="toc">
+  <div class="toc-inner">
+    <span class="toc-brand">Stanford CS329Z · Lecture 4</span>
+    <div class="toc-right">
+      <div class="toc-links">
+        <a href="#map">核心逻辑</a>
+        <a href="#s1">1. 工具调用本质</a>
+        <a href="#s2">2. 训练侧演进</a>
+        <a href="#s3">3. Function Calling &amp; MCP</a>
+        <a href="#s4">4. 评测与 pass^k</a>
+        <a href="#s5">5. 排障与选型</a>
+      </div>
+      <button class="toggle-all-btn" id="toggleAll" type="button">展开全部细节</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <header>
+    <div class="badge-row">
+      <span class="badge">Stanford CS329Z · Fall 2026</span>
+      <span class="badge gray">Lecture 4 · 主讲：Diyi Yang</span>
+    </div>
+    <h1>AI Agent 如何调用工具：Function Calling 与 MCP 核心原理</h1>
+    <p class="subtitle">
+      紧扣标题讲透一件事：<strong>大模型本身只会生成文字，它是如何一步步学会并标准化地调用外部工具的？</strong><br/>
+      全课按 4 个递进问题串联：<strong>① 为什么非用工具不可 → ② 早期怎么靠“训练”教模型用工具 → ③ 现代为什么转向 Function Calling 与 MCP → ④ 怎么评测稳定性与排查故障</strong>。
+    </p>
+    <div class="meta">
+      视频：<a href="https://www.youtube.com/watch?v=s0S38lz6O7M" target="_blank">YouTube Lecture 4（79 分钟）</a> ·
+      讲义：<a href="https://web.stanford.edu/class/cs329z/slides/lecture04.pdf" target="_blank">lecture04.pdf（68 页）</a> ·
+      主页：<a href="https://cs329z.stanford.edu/" target="_blank">cs329z.stanford.edu</a>
+    </div>
+  </header>
+
+  <!-- 0. 一张图先懂标题 -->
+  <section id="map">
+    <h2><span class="num">0</span>先用 30 秒看懂标题：工具调用、Function Calling、MCP 三者什么关系？</h2>
+    <p class="body-text">
+      不要被一堆名词吓住。这节课的标题其实就讲了<strong>一件事（Tool Use）</strong>和它的<strong>两个现代标准（Function Calling &amp; MCP）</strong>：
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 220" width="900" height="220">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+          </marker>
+          <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#8c1515"/>
+          </marker>
+        </defs>
+
+        <!-- Top: What is Tool Use (concrete flow) -->
+        <rect x="12" y="10" width="876" height="66" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+        <text x="28" y="34" font-size="12" font-weight="700" fill="#8c1515">核心动作：Tool Use</text>
+        <text x="28" y="54" font-size="10.5" fill="#64748b">LLM 只发指令，外部程序真干活</text>
+
+        <rect x="210" y="22" width="138" height="42" rx="6" fill="#fff" stroke="#94a3b8"/>
+        <text x="279" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">① 用户提问</text>
+        <text x="279" y="55" text-anchor="middle" font-size="9.5" fill="#475569">17,423 × 892 = ?</text>
+
+        <line x1="348" y1="43" x2="378" y2="43" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <rect x="384" y="22" width="154" height="42" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+        <text x="461" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">② LLM 输出调用请求</text>
+        <text x="461" y="55" text-anchor="middle" font-size="9.5" fill="#2563eb">calculate(17423, 892)</text>
+
+        <line x1="538" y1="43" x2="568" y2="43" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <rect x="574" y="22" width="136" height="42" rx="6" fill="#ecfdf5" stroke="#059669"/>
+        <text x="642" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">③ 外部工具执行</text>
+        <text x="642" y="55" text-anchor="middle" font-size="9.5" fill="#047857">返回 15,541,316</text>
+
+        <line x1="710" y1="43" x2="740" y2="43" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <rect x="746" y="22" width="128" height="42" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+        <text x="810" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8c1515">④ LLM 生成终答</text>
+        <text x="810" y="55" text-anchor="middle" font-size="9.5" fill="#7f1d1d">“结果是 15,541,316”</text>
+
+        <!-- Bottom: 3-stage evolution -->
+        <rect x="12" y="96" width="268" height="114" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.4"/>
+        <text x="146" y="118" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">① 早期做法：改模型去背工具</text>
+        <text x="146" y="138" text-anchor="middle" font-size="10.5" fill="#78350f">第 2 节：Toolformer / ToolkenGPT</text>
+        <text x="146" y="156" text-anchor="middle" font-size="10.5" fill="#78350f">ToolLLM / Gorilla（微调 + 检索）</text>
+        <text x="146" y="192" text-anchor="middle" font-size="10" font-weight="700" fill="#b45309">痛点：每加新 API 都要重训模型</text>
+
+        <line x1="280" y1="153" x2="312" y2="153" stroke="#8c1515" stroke-width="2" marker-end="url(#arrR)"/>
+
+        <rect x="318" y="96" width="286" height="114" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <text x="461" y="118" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">② 现代标准：Function Calling &amp; MCP</text>
+        <text x="461" y="139" text-anchor="middle" font-size="10.5" fill="#1e40af"><tspan font-weight="700">Function Calling</tspan>：用 JSON Schema 规范调用</text>
+        <text x="461" y="158" text-anchor="middle" font-size="10.5" fill="#1e40af"><tspan font-weight="700">MCP</tspan>：统一通信协议，跨应用即插即用</text>
+        <text x="461" y="192" text-anchor="middle" font-size="10" font-weight="700" fill="#2563eb">★ 本讲核心：标准化工具而非重训模型</text>
+
+        <line x1="604" y1="153" x2="636" y2="153" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+        <rect x="642" y="96" width="246" height="114" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
+        <text x="765" y="118" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">③ 上线验收：评测与排障</text>
+        <text x="765" y="139" text-anchor="middle" font-size="10.5" fill="#047857">BFCL（单/多轮语法与状态）</text>
+        <text x="765" y="158" text-anchor="middle" font-size="10.5" fill="#047857">ToolBench（16k API）· τ-bench</text>
+        <text x="765" y="192" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">核心指标：pass^k（连续 k 次全对）</text>
+      </svg>
+      <div class="diagram-caption">图 1：全课主线——先懂 Tool Use 闭环，再看它如何从“训练模型”演进到“Function Calling 与 MCP”</div>
+    </div>
+  </section>
+
+  <!-- 1. Why Tools & What Are Tools -->
+  <section id="s1">
+    <h2><span class="num">1</span>什么是工具调用？为什么 LLM 必须用工具？</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>LLM 本质是“文本概率预测器”，它自己算不准大数、看不到实时数据、也操作不了外部系统——<strong>工具就是运行在 LLM 外部的程序接口，LLM 负责决定“调什么、传什么参”，外部程序负责精确执行</strong>。
+    </div>
+
+    <div class="grid-2">
+      <div class="card red">
+        <h4>❌ 只靠纯 LLM（硬算 + 凭记忆猜）</h4>
+        <p><strong>问：</strong><code>17,423 × 892</code> 等于多少？今天斯坦福天气如何？</p>
+        <p style="margin-top:6px;"><strong>结果：</strong>GPT-4 三位数乘法准确率仅 <strong>59%</strong>，位数一多直接归零（Dziri+ 2023）；实时天气更是无从得知。</p>
+      </div>
+      <div class="card green">
+        <h4>✅ LLM + Tool（思考与执行解耦）</h4>
+        <p><strong>模型生成调用：</strong><code>calculate(17423 * 892)</code> / <code>check_weather("Stanford")</code></p>
+        <p style="margin-top:6px;"><strong>外部执行回传：</strong>计算器返回 <code>15,541,316</code>、天气 API 返回 <code>sunny</code> → 100% 确定且实时。</p>
+      </div>
+    </div>
+
+    <h3 class="sub">记住 3 大先天边界（口诀：算不准 · 没见过 · 摸不到）</h3>
+    <div class="grid-3">
+      <div class="card blue">
+        <h4>🧮 算不准（Can't Compute）</h4>
+        <p>大数算术、多步逻辑推理、确定性精确计算 → 交给 <strong>计算器 / Python 解释器 / 求解器</strong>。</p>
+      </div>
+      <div class="card amber">
+        <h4>📚 没见过（Never Saw）</h4>
+        <p>长尾冷门事实、训练截止后新事件、企业私有库 → 交给 <strong>Web 搜索 / 实时 API / 内部 RAG</strong>。</p>
+      </div>
+      <div class="card green">
+        <h4>🌍 摸不到（Can't Reach）</h4>
+        <p>数据库、软件 API、物理世界、实时时间/股价 → 交给 <strong>Function Calling / MCP / 浏览器</strong>。</p>
+      </div>
+    </div>
+
+    <p class="body-text">
+      <strong>工具的 5 类常见形态（Wang+ 2024）</strong>：
+      <span class="tag blue">知识库</span> <code>sql_executor / retriever</code> ·
+      <span class="tag green">计算器</span> <code>calculator / python</code> ·
+      <span class="tag amber">世界交互</span> <code>weather / calendar / email</code> ·
+      <span class="tag purple">多模态</span> <code>visual_qa / music</code> ·
+      <span class="tag">专长模型</span> <code>translation / QA</code>
+    </p>
+
+    <details class="deep-dive">
+      <summary>📌 展开课前 5 分钟补遗：Lecture 3 RAG 尾声两记痛点（Lost in the Middle &amp; 引用幻觉）</summary>
+      <div class="deep-body">
+        <p>本讲开头用 5 分钟收尾了 Lecture 3 的 RAG 局限，说明“为什么不能靠无脑塞文档解决一切”：</p>
+        <ul style="padding-left:18px; margin-top:6px; line-height:1.8;">
+          <li><strong>中间迷失（Lost in the Middle, Liu+ 2023）</strong>：LLM 对长上下文呈 <strong>U 型注意力</strong>（开头/末尾准，中间暴跌）；文档超过 <strong>10–20 篇</strong>后准确率迅速饱和（闭卷 ~56%，仅给正确文档的 Oracle 可达 ~88.5%），<em>Needle in a Haystack</em> 压测同样证实这一点。</li>
+          <li><strong>引用也会幻觉（Liu+ 2023）</strong>：生成式搜索（Bing Chat / Perplexity 等）看着极流畅（4.5/5），但引用 <strong>Precision 仅 74.5%、Recall 仅 51.5%</strong>；学术界甚至出现 ICLR 论文因 LLM 捏造参考文献被 Desk Reject。</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- 2. Learning to Call Tools -->
+  <section id="s2">
+    <h2><span class="num">2</span>早期路线（训练侧）：如何“教”模型学会用工具？</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>在 Function Calling 普及之前，学术界的思路是<strong>“把工具用法训进模型权重里”</strong>。这一路线依次攻克了两个具体难题：<strong>① 怎么少花人工让模型自学“何时调”？② 工具涨到上万个塞不进 Prompt 怎么办？</strong>
+    </div>
+
+    <h3 class="sub">难题 A：没有海量人工标注，模型怎么自己学会“何时调工具”？</h3>
+    <div class="grid-2">
+      <div class="card red">
+        <h4>1) Toolformer（Schick+ 2023）：用“降 Loss”自监督筛数据</h4>
+        <p><strong>痛点：</strong>人工标“哪句话该插计算器/搜索”太贵。</p>
+        <p style="margin-top:6px;"><strong>绝招：</strong>给极少示例让模型自己猜着插 API → <strong>真去执行拿到返回值</strong> → 只保留那些<strong>“能让后续文本预测 Loss 明显降低”</strong>的调用拿来微调 GPT-J (6B)。</p>
+        <p style="margin-top:6px;"><strong>效果：</strong>6B 小模型在数学（37.7 vs 14.7）和时间题（27.0 vs 1.0）上反超 175B GPT-3。</p>
+      </div>
+      <div class="card purple">
+        <h4>2) ToolkenGPT（Hao+ 2024）：把工具变成词表里的“新词”</h4>
+        <p><strong>痛点：</strong>Toolformer 要微调整个模型，只支持 5 个工具，换工具就得重训。</p>
+        <p style="margin-top:6px;"><strong>绝招：</strong><strong>冻结主干 LLM</strong>，只把每个工具当成一个特殊词（Toolken）学轻量 Embedding。推理时一旦吐出 Toolken，立刻暂停并切入 <strong>Tool-mode</strong>，用少样本 ICL 填好参数执行，结果塞回继续说。</p>
+        <p style="margin-top:6px;"><strong>效果：</strong>轻量扩展到 <strong>234 个工具</strong>。</p>
+      </div>
+    </div>
+
+    <h3 class="sub">难题 B：工具涨到成千上万个，塞不进上下文且爱幻觉怎么办？</h3>
+    <div class="grid-2">
+      <div class="card green">
+        <h4>3) ToolLLM（Qin+ 2023）：先检索 API，再多步调用</h4>
+        <p>从 RapidAPI 爬取 <strong>16,000+ 真实 API</strong>，用 ChatGPT 生成多步轨迹微调 ToolLLaMA (7B)，核心是配一个<strong>神经 API 检索器</strong>——每次只召回相关的几个 API，解决“工具太多装不下”。</p>
+      </div>
+      <div class="card blue">
+        <h4>4) Gorilla（Patil+ 2023）：专治“乱编 API 参数”的幻觉</h4>
+        <p>整理 1,645 个 ML Hub API（PyTorch / TF / HF）微调 LLaMA 7B，两大独门设计：① <strong>RAT（检索感知训练）</strong>：故意在微调时混入错误检索，逼模型学会忽略烂检索；② <strong>AST 子树匹配</strong>：用语法树离线精准抓出编造参数/调错库。</p>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:18%">方法</th>
+          <th style="width:18%">调用形态</th>
+          <th style="width:20%">训练对象</th>
+          <th style="width:24%">学“何时调 / 传什么参”</th>
+          <th>工具规模</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Toolformer</strong></td><td>内联文本标记</td><td>全模型 GPT-J 6B</td><td>自监督降 Loss 过滤 / 微调</td><td><span class="tag">5 工具</span></td></tr>
+        <tr><td><strong>ToolkenGPT</strong></td><td>1 个新词表 Token</td><td>仅工具 Embedding</td><td>预测 Toolken / 少样本 ICL</td><td><span class="tag purple">234 工具</span></td></tr>
+        <tr><td><strong>ToolLLM</strong></td><td>ReAct 多步轨迹</td><td>LLaMA 7B + 检索器</td><td>ChatGPT 轨迹 SFT 微调</td><td><span class="tag green">16k+ API</span></td></tr>
+        <tr><td><strong>Gorilla</strong></td><td>API 调用代码</td><td>LLaMA 7B（RAT）</td><td>GPT-4 Self-Instruct 微调</td><td><span class="tag blue">1,645 API</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway">
+      <strong>🔄 关键转折（为什么一定要学第 3 节？）：</strong>上面 4 种方法全是<strong>“改模型去适配工具”</strong>——业务每新上线一个接口、改一个字段，就得重新造数据微调模型，工程上根本扛不住！于是行业彻底反转了思路：<strong>用标准接口描述工具，让任何模型开箱即用</strong>。
+    </div>
+
+    <details class="deep-dive">
+      <summary>📐 展开公式与实例：Toolformer 过滤算例、ToolkenGPT 损失与 Gorilla AST 子树</summary>
+      <div class="deep-body">
+        <p><strong>1. Toolformer 过滤准则与算例：</strong></p>
+        <div class="formula">Usefulness = min(L_无调用, L_只写调用无结果) - L_有调用且有结果  ≥  τ_f</div>
+        <p>例：预测 <em>"Pittsburgh is known as <u>the Steel City</u>"</em> 时，不调用 Loss=<code>2.5</code>，空调用 Loss=<code>2.1</code>，执行 QA 拿到 <code>Steel City</code> 后 Loss 降至 <code>0.8</code> → 收益 <code>min(2.5, 2.1) - 0.8 = 1.3</code>（保留）；反之收益为负（如 <code>-1.23</code>）则过滤丢弃。</p>
+        <p style="margin-top:8px;"><strong>2. ToolkenGPT 词表扩展：</strong><code>P(t_i | t_&lt;i) = softmax([W_ν ; W_τ] · h_{i-1})</code>，训练时仅在答案首位标 Toolken 计算损失，其余答案 Token 标 <code>N/A</code> 跳过。</p>
+        <p style="margin-top:8px;"><strong>3. Gorilla AST 子树匹配：</strong>把生成代码（如 <code>torch.hub.load('snakers4/silero-models', 'silero_sst')</code>）解析为抽象语法树，检查其是否为合法 API 树的子树——GPT-4 编造的 <code>source='local'</code> 和 Claude 调错的 <code>torchaudio</code> 会立刻现形。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 3. Function Calling & MCP (The Star of the Title!) -->
+  <section id="s3">
+    <h2><span class="num">3</span>核心主角：Function Calling 与 MCP 到底是什么、怎么工作？</h2>
+    <div class="core-idea">
+      <strong>一句话彻底分清标题里两个词：</strong><strong>Function Calling</strong> 解决了<strong>“单次对话里，模型怎么用 JSON 规范地喊工具”</strong>；<strong>MCP</strong> 进一步解决了<strong>“全行业怎么用一套通用协议把任意 AI 应用和任意工具连起来，不用重复写胶水代码”</strong>。
+    </div>
+
+    <h3 class="sub">3.1 先看懂三代接口演进：为什么要从 REST → Function Calling → MCP？</h3>
+    <div class="grid-3">
+      <div class="card amber">
+        <h4>1代 · REST API <span class="tag amber">面向人</span></h4>
+        <p><strong>做法：</strong>给人类开发者看的 HTTP 端点与文档（如 <code>GET /v1/weather?city=SF</code>）。</p>
+        <p style="margin-top:6px;"><strong>为什么不够？</strong>没有机器可读契约，LLM 必须硬读长文档、手拼 URL 与鉴权头，极易写错格式或编造字段。</p>
+      </div>
+      <div class="card green">
+        <h4>2代 · Function Calling <span class="tag green">面向模型</span></h4>
+        <p><strong>做法：</strong>把工具写成标准 <strong>JSON Schema</strong> 传给模型，模型返回结构化调用指令，由宿主程序校验执行。</p>
+        <p style="margin-top:6px;"><strong>为什么还不够？</strong>工具定义写死在各自代码库里——你有 <strong>M 个 AI 应用</strong>、<strong>N 个数据源</strong>，就要写 <strong>M×N 份重复适配代码</strong>。</p>
+      </div>
+      <div class="card blue">
+        <h4>3代 · MCP <span class="tag blue">面向生态</span></h4>
+        <p><strong>做法：</strong>Model Context Protocol（AI 界的 USB-C），把工具独立成标准 Server，运行时动态暴露给任意客户端。</p>
+        <p style="margin-top:6px;"><strong>解决什么？</strong>把 M×N 变成 <strong>M+N</strong>——工具写一次 MCP Server，Claude、IDE、自研 Agent 都能直接插上就用。</p>
+      </div>
+    </div>
+
+    <h3 class="sub">3.2 同一个需求（查斯坦福天气）：用“请求 + 结果”一眼看懂三者区别</h3>
+    <p class="body-text">
+      同样是<strong>“查询斯坦福（Stanford）当前天气”</strong>，看看请求发给了谁、长什么样、返回了什么——对比完就再也不会混淆：
+    </p>
+    <div class="grid-3">
+      <div class="card amber">
+        <h4>① REST API <span class="tag amber">发给天气服务器</span></h4>
+        <div class="io-label">▶ 请求（手写 HTTP）</div>
+        <pre class="code-mini"><span class="hl-cmd">GET</span> /v1/current?city=Stanford
+<span class="hl-key">Authorization:</span> Bearer &lt;API_KEY&gt;</pre>
+        <div class="io-label">◀ 结果（直接返业务 JSON）</div>
+        <pre class="code-mini"><span class="hl-str">200 OK</span>
+{ <span class="hl-key">"temp_f"</span>: 74, <span class="hl-key">"conditions"</span>: <span class="hl-str">"sunny"</span> }</pre>
+        <p><strong>核心区别：</strong>直接拿到真实数据，但 URL、参数名和鉴权头每家都不一样，LLM 无法自动发现。</p>
+      </div>
+
+      <div class="card green">
+        <h4>② Function Calling <span class="tag green">发给大模型</span></h4>
+        <div class="io-label">▶ 请求（问题 + JSON Schema）</div>
+        <pre class="code-mini">{ <span class="hl-key">"messages"</span>: [{<span class="hl-key">"role"</span>:<span class="hl-str">"user"</span>, <span class="hl-key">"content"</span>:<span class="hl-str">"斯坦福几度?"</span>}],
+  <span class="hl-key">"tools"</span>: [{<span class="hl-key">"name"</span>:<span class="hl-str">"get_weather"</span>,
+             <span class="hl-key">"parameters"</span>:{<span class="hl-key">"city"</span>:<span class="hl-str">"string"</span>}}] }</pre>
+        <div class="io-label">◀ 结果（LLM 只返调用指令！）</div>
+        <pre class="code-mini">{ <span class="hl-key">"tool_call"</span>: {
+    <span class="hl-key">"name"</span>: <span class="hl-cmd">"get_weather"</span>,
+    <span class="hl-key">"arguments"</span>: { <span class="hl-key">"city"</span>: <span class="hl-str">"Stanford"</span> }
+} }</pre>
+        <p><strong>核心区别：</strong>返回的是<strong>“请帮我执行”的指令</strong>而非天气数据；还得由宿主代码接力去调 REST API。</p>
+      </div>
+
+      <div class="card blue">
+        <h4>③ MCP <span class="tag blue">发给标准 MCP Server</span></h4>
+        <div class="io-label">▶ 请求（JSON-RPC：先发现再调用）</div>
+        <pre class="code-mini"><span class="hl-cmt">// 1) 发现：{"method": "tools/list"}</span>
+<span class="hl-cmt">// 2) 调用：</span>
+{ <span class="hl-key">"jsonrpc"</span>:<span class="hl-str">"2.0"</span>, <span class="hl-key">"id"</span>:2, <span class="hl-key">"method"</span>:<span class="hl-cmd">"tools/call"</span>,
+  <span class="hl-key">"params"</span>: { <span class="hl-key">"name"</span>:<span class="hl-str">"weather_current"</span>,
+              <span class="hl-key">"arguments"</span>:{<span class="hl-key">"location"</span>:<span class="hl-str">"Stanford"</span>} } }</pre>
+        <div class="io-label">◀ 结果（全行业统一 content 数组）</div>
+        <pre class="code-mini">{ <span class="hl-key">"jsonrpc"</span>:<span class="hl-str">"2.0"</span>, <span class="hl-key">"id"</span>:2,
+  <span class="hl-key">"result"</span>: { <span class="hl-key">"content"</span>: [
+    { <span class="hl-key">"type"</span>:<span class="hl-str">"text"</span>, <span class="hl-key">"text"</span>:<span class="hl-str">"Stanford: 74°F, sunny"</span> }
+] } }</pre>
+        <p><strong>核心区别：</strong>发现与执行协议全行业统一，返回统一 <code>content</code> 数组，任意 AI 客户端即插即用。</p>
+      </div>
+    </div>
+
+    <h3 class="sub">3.3 讲透 Function Calling：一次调用的完整 4 步闭环</h3>
+    <p class="body-text">
+      新手最容易误解的是“模型自己去调了 API”。其实 <strong>LLM 永远不执行代码</strong>——Function Calling 是 <strong>LLM（决策）</strong> 与 <strong>宿主程序 Harness（执行）</strong> 之间的一场 4 步接力：
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 182" width="900" height="182">
+        <defs>
+          <marker id="arrFC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+        </defs>
+
+        <!-- Step 1 -->
+        <rect x="10" y="14" width="202" height="154" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+        <text x="111" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">① 传工具说明书</text>
+        <text x="111" y="53" text-anchor="middle" font-size="10" fill="#64748b">Harness → LLM</text>
+        <rect x="22" y="64" width="178" height="90" rx="6" fill="#fff" stroke="#cbd5e1"/>
+        <text x="30" y="81" font-size="9.8" font-weight="700" fill="#0f172a">问题：斯坦福现在几度？</text>
+        <text x="30" y="99" font-size="9.5" fill="#2563eb">Tool JSON Schema:</text>
+        <text x="30" y="114" font-size="9.2" fill="#334155">name: "get_weather"</text>
+        <text x="30" y="128" font-size="9.2" fill="#334155">params: { city: string }</text>
+        <text x="30" y="142" font-size="9.2" fill="#334155">required: ["city"]</text>
+
+        <line x1="212" y1="91" x2="234" y2="91" stroke="#059669" stroke-width="1.8" marker-end="url(#arrFC)"/>
+
+        <!-- Step 2 -->
+        <rect x="240" y="14" width="202" height="154" rx="9" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="341" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">② 输出结构化调用</text>
+        <text x="341" y="53" text-anchor="middle" font-size="10" fill="#2563eb">LLM 只输出 JSON，不执行</text>
+        <rect x="252" y="64" width="178" height="90" rx="6" fill="#0f172a"/>
+        <text x="262" y="84" font-size="9.5" fill="#93c5fd">"tool_call": {</text>
+        <text x="270" y="101" font-size="9.5" fill="#86efac">"name": "get_weather",</text>
+        <text x="270" y="118" font-size="9.5" fill="#fde047">"arguments": {</text>
+        <text x="280" y="133" font-size="9.5" fill="#fde047">"city": "Stanford"</text>
+        <text x="262" y="147" font-size="9.5" fill="#93c5fd">}}</text>
+
+        <line x1="442" y1="91" x2="464" y2="91" stroke="#059669" stroke-width="1.8" marker-end="url(#arrFC)"/>
+
+        <!-- Step 3 -->
+        <rect x="470" y="14" width="202" height="154" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+        <text x="571" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">③ 校验并真实执行</text>
+        <text x="571" y="53" text-anchor="middle" font-size="10" fill="#047857">Harness 拦截并调真实接口</text>
+        <rect x="482" y="64" width="178" height="90" rx="6" fill="#fff" stroke="#6ee7b7"/>
+        <text x="492" y="84" font-size="9.8" font-weight="700" fill="#065f46">1. 按 Schema 校验参数</text>
+        <text x="492" y="104" font-size="9.8" font-weight="700" fill="#065f46">2. 调外部天气 API</text>
+        <text x="492" y="124" font-size="9.5" fill="#334155">拿到结果：</text>
+        <text x="492" y="141" font-size="9.5" font-weight="700" fill="#0f172a">{"temp_f": 74, "sunny"}</text>
+
+        <line x1="672" y1="91" x2="694" y2="91" stroke="#059669" stroke-width="1.8" marker-end="url(#arrFC)"/>
+
+        <!-- Step 4 -->
+        <rect x="700" y="14" width="190" height="154" rx="9" fill="#fef2f2" stroke="#8c1515" stroke-width="1.5"/>
+        <text x="795" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8c1515">④ 喂回结果生成答复</text>
+        <text x="795" y="53" text-anchor="middle" font-size="10" fill="#991b1b">Tool Result → LLM</text>
+        <rect x="712" y="64" width="166" height="90" rx="6" fill="#fff" stroke="#fca5a5"/>
+        <text x="722" y="88" font-size="10" fill="#334155">LLM 读到 74°F / sunny，</text>
+        <text x="722" y="106" font-size="10" fill="#334155">整理成人话回复用户：</text>
+        <text x="722" y="132" font-size="10" font-weight="700" fill="#8c1515">“斯坦福现在晴朗，74°F。”</text>
+      </svg>
+      <div class="diagram-caption">图 2：Function Calling 的本质——Schema 约束输入，tool_call 规范输出，Harness 负责真正执行并回填</div>
+    </div>
+
+    <h3 class="sub">3.4 讲透 MCP：三层架构、两步协议与双 Token 安全隔离</h3>
+    <p class="body-text">
+      Function Calling 虽然好用，但每家应用的工具都硬编码在本地。<strong>MCP（Model Context Protocol）</strong>把“发现工具”和“调用工具”标准化成 <strong>JSON-RPC 2.0 协议</strong>，拆出三个清晰角色：
+      <strong>Host</strong>（用户用的 AI 软件，如 Claude / IDE）内含多个 <strong>Client</strong>（连接器），每个 Client 用一条专用连接对接一个本地或远程 <strong>MCP Server</strong>（统一暴露 <code>Tools</code> 工具、<code>Resources</code> 资源、<code>Prompts</code> 提示词模板）。
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 214" width="900" height="214">
+        <defs>
+          <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+        </defs>
+
+        <!-- Left: Architecture -->
+        <rect x="16" y="12" width="464" height="86" rx="10" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+        <text x="248" y="32" text-anchor="middle" font-size="12" font-weight="700" fill="#854d0e">MCP Host（AI 应用：Claude Desktop / IDE / Agent）</text>
+
+        <rect x="34" y="46" width="128" height="38" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1.3"/>
+        <text x="98" y="69" text-anchor="middle" font-size="11" font-weight="600" fill="#1e3a8a">MCP Client 1</text>
+
+        <rect x="184" y="46" width="128" height="38" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1.3"/>
+        <text x="248" y="69" text-anchor="middle" font-size="11" font-weight="600" fill="#1e3a8a">MCP Client 2</text>
+
+        <rect x="334" y="46" width="128" height="38" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1.3"/>
+        <text x="398" y="69" text-anchor="middle" font-size="11" font-weight="600" fill="#1e3a8a">MCP Client 3</text>
+
+        <line x1="98" y1="84" x2="98" y2="144" stroke="#2563eb" stroke-width="1.6" marker-end="url(#arrB)" marker-start="url(#arrB)"/>
+        <line x1="248" y1="84" x2="248" y2="144" stroke="#2563eb" stroke-width="1.6" marker-end="url(#arrB)" marker-start="url(#arrB)"/>
+        <line x1="398" y1="84" x2="398" y2="144" stroke="#059669" stroke-width="1.6" marker-end="url(#arrG)" marker-start="url(#arrG)"/>
+
+        <text x="98" y="120" text-anchor="middle" font-size="9.5" fill="#475569">本地连接</text>
+        <text x="248" y="120" text-anchor="middle" font-size="9.5" fill="#475569">本地连接</text>
+        <text x="398" y="120" text-anchor="middle" font-size="9.5" fill="#475569">远程 HTTP</text>
+
+        <rect x="26" y="148" width="144" height="50" rx="7" fill="#eff6ff" stroke="#3b82f6"/>
+        <text x="98" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Local Server A</text>
+        <text x="98" y="185" text-anchor="middle" font-size="10" fill="#475569">文件系统 / Git</text>
+
+        <rect x="176" y="148" width="144" height="50" rx="7" fill="#eff6ff" stroke="#3b82f6"/>
+        <text x="248" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Local Server B</text>
+        <text x="248" y="185" text-anchor="middle" font-size="10" fill="#475569">SQLite / Postgres</text>
+
+        <rect x="326" y="148" width="144" height="50" rx="7" fill="#ecfdf5" stroke="#059669"/>
+        <text x="398" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Remote Server C</text>
+        <text x="398" y="185" text-anchor="middle" font-size="10" fill="#475569">Sentry / Slack / LMS</text>
+
+        <!-- Right: 2-step RPC & Auth -->
+        <rect x="506" y="12" width="378" height="88" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+        <text x="695" y="33" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">核心就两步（JSON-RPC 2.0）</text>
+        <text x="524" y="56" font-size="11" fill="#0f172a"><tspan font-weight="700" fill="#2563eb">① tools/list</tspan> ：运行时动态问“你有哪些工具和 Schema？”</text>
+        <text x="524" y="79" font-size="11" fill="#0f172a"><tspan font-weight="700" fill="#059669">② tools/call</tspan>：按 Schema 传参执行，返回 content 数组</text>
+
+        <rect x="506" y="114" width="378" height="84" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.3"/>
+        <text x="695" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="#8c1515">生产安全红线：入站 vs 出站双 Token 隔离</text>
+        <text x="524" y="158" font-size="11" fill="#334155"><tspan font-weight="700" fill="#8c1515">Inbound（Agent→MCP）</tspan>：验 AGENT_TOKEN，管谁能调我</text>
+        <text x="524" y="180" font-size="11" fill="#334155"><tspan font-weight="700" fill="#0f172a">Outbound（MCP→后端）</tspan>：带 LMS_TOKEN，真密钥不进模型</text>
+      </svg>
+      <div class="diagram-caption">图 3：MCP 的本质——用 Host/Client/Server 解耦生态，用 tools/list + tools/call 动态交互，用双 Token 守住安全边界</div>
+    </div>
+
+    <h3 class="sub">3.5 极易记混辨析：<code>Tool Calling / tool_call</code> vs. <code>tools/call</code></h3>
+    <div class="grid-2">
+      <div class="card green">
+        <h4>① <code>Tool Calling</code> / <code>tool_call</code>（模型层 · Function Calling）</h4>
+        <ul>
+          <li><strong>关系：</strong><code>Tool Calling</code> 就是 Function Calling 的现代通称（各家 API 字段现多叫 <code>tools / tool_calls</code>）。</li>
+          <li><strong>发生在哪：</strong><strong>大模型 → 宿主程序（Host / Harness）</strong>。</li>
+          <li><strong>作用：</strong>大模型开口“点菜”——只输出调用决策 JSON，<strong>不执行</strong>。</li>
+        </ul>
+      </div>
+      <div class="card blue">
+        <h4>② <code>tools/call</code>（协议层 · MCP，带斜杠）</h4>
+        <ul>
+          <li><strong>关系：</strong>MCP 协议（JSON-RPC 2.0）规定的具体 RPC 方法名（配对 <code>tools/list</code>）。</li>
+          <li><strong>发生在哪：</strong><strong>宿主里的 MCP Client → 外部 MCP Server</strong>。</li>
+          <li><strong>作用：</strong>服务员按统一单据把菜传给“后厨”——由 Server <strong>真正执行</strong>并返回 <code>content</code>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="takeaway blue">
+      <strong>⚡ 一条接力线彻底打通（Function Calling 与 MCP 上下层配合）：</strong><br/>
+      <code>用户提问</code> → Host 先用 MCP <code>tools/list</code> 拉取工具列表转成 JSON Schema 喂给 LLM → LLM 通过 <strong>Function Calling</strong> 返回 <strong><code>tool_call</code></strong>（决定调什么）→ Host 内的 MCP Client 转手发 <strong>MCP <code>tools/call</code></strong> 给 MCP Server（真正执行）→ 结果喂回 LLM 生成最终回答。<strong>两者不是替代，而是上下游接力！</strong>
+    </div>
+
+    <details class="deep-dive">
+      <summary>💻 展开工程代码：FastMCP 一键把旧 REST OpenAPI 转为 MCP + 双向鉴权隔离</summary>
+      <div class="deep-body">
+        <p><strong>现有 REST API 无需手写工具，直接用 OpenAPI 规范自动生成 MCP Server 并做双 Token 隔离（Python FastMCP）：</strong></p>
+        <pre class="code-block">import os, httpx
+from fastmcp import FastMCP
+from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
+
+<span class="hl-cmt"># Outbound（MCP Server → 后端 LMS）：后端真实密钥仅留在 Server</span>
+api = httpx.AsyncClient(
+    base_url=<span class="hl-str">"https://lms.stanford.edu/api/v1"</span>,
+    headers={<span class="hl-str">"Authorization"</span>: f<span class="hl-str">"Bearer {os.environ['LMS_TOKEN']}"</span>}
+)
+<span class="hl-cmt"># Inbound（Agent → MCP Server）：校验允许哪个 Agent 调用</span>
+who_may_call = StaticTokenVerifier(tokens={os.environ[<span class="hl-str">"AGENT_TOKEN"</span>]: {<span class="hl-str">"client_id"</span>: <span class="hl-str">"ta-agent"</span>}})
+
+<span class="hl-cmt"># 自动将 GET /assignments, POST /grade 等 OpenAPI 路由转为 MCP Tools</span>
+mcp = FastMCP.from_openapi(openapi_spec=spec, client=api, name=<span class="hl-str">"Course MCP"</span>, auth=who_may_call)
+mcp.run(transport=<span class="hl-str">"http"</span>, port=8001)</pre>
+      </div>
+    </details>
+  </section>
+
+  <!-- 4. Evaluating Tool Use -->
+  <section id="s4">
+    <h2><span class="num">4</span>怎么评测工具调用？为什么必须看 <code>pass^k</code>？</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>评测工具调用由浅入深分三层——<strong>单步/多轮调对（BFCL）→ 万级 API 串联（ToolBench）→ 真实人机交互+政策约束+写库（τ-bench）</strong>；真正上线看的不是“蒙对一次”，而是<strong>连续多次都稳定做对（<code>pass^k</code>）</strong>。
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:17%">评测基准</th>
+          <th style="width:23%">考什么层次？</th>
+          <th style="width:35%">怎么打分？</th>
+          <th>记忆亮点</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>BFCL</strong><br><span class="tag blue">Patil+ 2025</span></td>
+          <td>单步 / 并行 / 多轮函数调用</td>
+          <td><strong>AST 语法匹配</strong> + <strong>真实执行</strong> + <strong>多轮状态核验</strong></td>
+          <td>专考 <strong>Relevance Detection</strong>：给的都是无关工具时必须拒调</td>
+        </tr>
+        <tr>
+          <td><strong>ToolBench</strong><br><span class="tag green">Qin+ 2023</span></td>
+          <td>海量真实 API 多步工具链</td>
+          <td>16k+ 真实 RapidAPI，由 <code>ToolEval</code> 评估最终完成度</td>
+          <td>单工具 → 同类多工具 → 跨集合多工具三档递进</td>
+        </tr>
+        <tr class="highlight-row">
+          <td><strong>τ-bench</strong><br><span class="tag red">Yao+ 2024</span></td>
+          <td><strong>Tool-Agent-User</strong> 真实三方交互</td>
+          <td>模拟真实用户 + 严守 <strong>Domain Policy</strong>，直接验<strong>数据库最终状态</strong></td>
+          <td>已演进出 <code>τ²-bench</code>（用户也能操作）、<code>τ-knowledge</code>、<code>τ-voice</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub">必背核心指标：<code>pass@k</code> vs. <code>pass^k</code></h3>
+    <div class="grid-2">
+      <div class="card blue">
+        <h4>📈 <code>pass@k</code>：k 次里至少蒙对 1 次（测上限）</h4>
+        <p>只要有一次成功就算通过，随 <em>k</em> 增大曲线向上走——适合代码生成后人工或单测挑最好的一次。</p>
+      </div>
+      <div class="card red">
+        <h4>📉 <code>pass^k</code>：k 次采样全部成功（测可靠性）</h4>
+        <p>生产 Agent 面对客户不能“十次里错四次”！在 <code>τ-retail</code> 上，GPT-4o 单次 <code>pass^1 = 61.2%</code>，但 <code>pass^8</code> 暴跌至 <strong>&lt;25%</strong>。</p>
+      </div>
+    </div>
+
+    <details class="deep-dive">
+      <summary>📊 展开公式与考题示例：pass^k 数学定义 &amp; BFCL / τ-airline 真题</summary>
+      <div class="deep-body">
+        <div class="formula">pass^k = E_task [ C(c, k) / C(n, k) ]          # 共跑 n 次成 c 次，抽 k 次全部成功的概率
+pass@k = 1 - E_task [ C(n - c, k) / C(n, k) ]  # 共跑 n 次成 c 次，抽 k 次至少 1 次成功的概率</div>
+        <ul style="padding-left:18px; margin-top:8px; line-height:1.8;">
+          <li><strong>BFCL 三类题型</strong>：Multiple（从 <code>add/mult</code> 选对 <code>add</code>）、Parallel（一次并发调用两个 <code>add</code>）、Relevance Detection（只给 <code>add</code> 却问 <code>2*3</code>，必须报错拒绝）。</li>
+          <li><strong>τ-airline 政策题</strong>：用户要改签基础经济舱 → Agent 查库发现规则规定“基础经济舱不可改签，但 24h 内可取消重订” → 必须先向用户确认，同意后再调 <code>cancel_reservation</code> 写库。</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- 5. Failure Modes & Practical Cheat Sheet -->
+  <section id="s5">
+    <h2><span class="num">5</span>实战排障清单 &amp; 1 分钟工程选型</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>工具调用出 Bug 按<strong>单次调用 → 多步链条 → 多轮对话</strong>三层定位；工程落地优先选<strong>标准接口 + 权限隔离 + <code>pass^k</code> 回归</strong>。
+    </div>
+
+    <h3 class="sub">5.1 Tool Use 8 大翻车现场（Slide 67 排障表）</h3>
+    <div class="grid-3">
+      <div class="card blue">
+        <h4>🎯 单次调用（Single Call）</h4>
+        <ul>
+          <li><strong>选错工具</strong>：挑错接口，或不需要工具时乱调。</li>
+          <li><strong>参数出错</strong>：编造字段、类型或单位错误。</li>
+          <li><strong>工具幻觉</strong>：调用根本不存在的 API。</li>
+        </ul>
+      </div>
+      <div class="card amber">
+        <h4>⛓️ 多步链条（Multi-step）</h4>
+        <ul>
+          <li><strong>顺序错乱</strong>：跳过前置查询直接改写，步骤颠倒。</li>
+          <li><strong>恢复失败</strong>：报错后死循环重试同一调用，不懂退避。</li>
+        </ul>
+      </div>
+      <div class="card red">
+        <h4>💬 多轮对话（Conversation）</h4>
+        <ul>
+          <li><strong>违反政策</strong>：规则明令禁止仍擅自执行。</li>
+          <li><strong>擅自臆断</strong>：缺信息时不问用户直接瞎猜。</li>
+          <li><strong>不稳定</strong>：演示过一次，复跑就挂（<code>pass^k</code> 崩盘）。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="sub">5.2 工程落地 1 分钟选型表</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:28%">业务场景</th>
+          <th style="width:42%">推荐方案</th>
+          <th>关键避坑点</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>单应用少量固定工具（&lt;20 个）</strong></td>
+          <td>原生 <strong>Function Calling</strong> + 严谨 JSON Schema</td>
+          <td>写清参数单位与枚举，服务端必须做二次强校验</td>
+        </tr>
+        <tr>
+          <td><strong>跨客户端 / 多 Agent 共享工具</strong></td>
+          <td>标准 <strong>MCP Server</strong>（旧 REST 用 <code>FastMCP.from_openapi()</code>）</td>
+          <td>严格落实 <strong>Inbound / Outbound 双 Token 隔离</strong></td>
+        </tr>
+        <tr>
+          <td><strong>动态接入上百/上千 API</strong></td>
+          <td><strong>API Retriever</strong> 粗召回 Top-K Schema 再注入上下文</td>
+          <td>绝不把全量 Schema 塞进 Prompt，防中间迷失与误选</td>
+        </tr>
+        <tr>
+          <td><strong>高风险写库 / 退款 / 客服 Agent</strong></td>
+          <td>显式 Domain Policy + 写前人机确认 + <strong><code>pass^k</code></strong> 压测</td>
+          <td>不要拿 <code>pass@1</code> 当上线标准，必须测多次一致性</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway green">
+      <strong>🧭 30 秒复习口诀（紧扣全课标题）：</strong>
+      <strong>为何用工具</strong>（算不准/没见过/摸不到）→
+      <strong>早期训模型</strong>（Toolformer 降 Loss、Gorilla 防幻觉，但加 API 就得重训）→
+      <strong>现代统接口</strong>（<strong>Function Calling</strong> 用 JSON Schema 让模型规范发指令，<strong>MCP</strong> 用 <code>tools/list + tools/call</code> 让工具跨宿主即插即用，二者上下配合）→
+      <strong>上线看稳定</strong>（用 BFCL / τ-bench 测 <code>pass^k</code>，按单步/多步/对话三层排障）。
+    </div>
+
+    <details class="deep-dive">
+      <summary>📚 展开延伸阅读：本讲核心论文、Leaderboard 与官方工具直达</summary>
+      <div class="deep-body">
+        <ul style="padding-left:18px; line-height:1.9;">
+          <li><strong>基础与 RAG 补遗</strong>：<a href="https://arxiv.org/abs/2307.03172" target="_blank">Lost in the Middle (Liu+ 2023)</a> · <a href="https://arxiv.org/abs/2304.09848" target="_blank">Citation Hallucination (Liu+ 2023)</a> · <a href="https://arxiv.org/abs/2403.15452" target="_blank">What are tools anyway? (Wang+ 2024)</a></li>
+          <li><strong>训练侧方法</strong>：<a href="https://arxiv.org/abs/2302.04761" target="_blank">Toolformer (Schick+ 2023)</a> · <a href="https://arxiv.org/abs/2305.11554" target="_blank">ToolkenGPT (Hao+ 2024)</a> · <a href="https://github.com/OpenBMB/ToolBench" target="_blank">ToolLLM / ToolBench (Qin+ 2023)</a> · <a href="https://arxiv.org/abs/2305.15334" target="_blank">Gorilla (Patil+ 2023)</a></li>
+          <li><strong>接口与 MCP</strong>：<a href="https://modelcontextprotocol.io/" target="_blank">Model Context Protocol 官方文档</a> · <a href="https://gofastmcp.com/integrations/openapi" target="_blank">FastMCP OpenAPI</a> · <a href="https://gofastmcp.com/servers/auth/token-verification" target="_blank">FastMCP Token 鉴权</a></li>
+          <li><strong>评测基准</strong>：<a href="https://gorilla.cs.berkeley.edu/leaderboard.html" target="_blank">BFCL Leaderboard</a> · <a href="https://arxiv.org/abs/2406.12045" target="_blank">τ-bench (Yao+ 2024)</a></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <footer class="disclaimer">
+    <strong>声明：</strong>个人学习整理的非官方精要笔记，基于公开课程
+    <a href="https://cs329z.stanford.edu/" target="_blank">Stanford CS329Z: Engineering AI Agents (Fall 2026)</a>
+    Lecture 4（Diyi Yang 主讲）视频及官方讲义归纳重绘，仅用于学习与技术交流。
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    const btn = document.getElementById('toggleAll');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      const items = document.querySelectorAll('details.deep-dive');
+      const shouldOpen = Array.from(items).some(d => !d.open);
+      items.forEach(d => { d.open = shouldOpen; });
+      btn.textContent = shouldOpen ? '收起全部细节' : '展开全部细节';
+    });
+  })();
+</script>
+</body>
+</html>
