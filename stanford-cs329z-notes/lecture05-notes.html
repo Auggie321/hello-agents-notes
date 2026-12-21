@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stanford CS329Z Lecture 5 — AI Agent 框架与编排：DSPy、LangGraph、Harness 与 Temporal</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --accent: #8c1515; /* Stanford Cardinal */
+      --accent-soft: #fef2f2;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      padding: 0 16px 72px;
+    }
+
+    /* Sticky TOC */
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      margin: 0 -16px 24px;
+      padding: 10px 16px;
+    }
+
+    .toc-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toc-brand {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .toc-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .toc-links a {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 9px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc-links a:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .toggle-all-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .toggle-all-btn:hover { background: #fee2e2; }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .badge.gray { background: #f1f5f9; color: var(--muted); }
+
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .subtitle { font-size: 13.8px; color: var(--muted); margin-bottom: 12px; }
+    .meta { font-size: 12.5px; color: var(--subtle); }
+    .meta a { color: var(--blue); text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      scroll-margin-top: 60px;
+    }
+
+    h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    h2 .num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .core-idea {
+      background: #f8fafc;
+      border-left: 3.5px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13.5px;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+    .core-idea strong { color: var(--accent); }
+
+    h3.sub {
+      font-size: 14.5px; font-weight: 700; margin: 22px 0 10px; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    h3.sub::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 15px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    p.body-text {
+      font-size: 13.5px;
+      color: #334155;
+      margin-bottom: 12px;
+    }
+
+    .diagram-box {
+      background: #fcfcfd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 14px 12px;
+      margin: 14px 0 18px;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      text-align: center;
+      font-size: 12px;
+      color: var(--subtle);
+      margin-top: 10px;
+    }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: inherit; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 15px 17px;
+      background: #fafbfc;
+    }
+    .card.red { border-top: 3px solid var(--accent); background: #fffafa; }
+    .card.blue { border-top: 3px solid var(--blue); background: #f8fbff; }
+    .card.green { border-top: 3px solid var(--green); background: #f7fefb; }
+    .card.amber { border-top: 3px solid var(--amber); background: #fffdf7; }
+    .card.purple { border-top: 3px solid var(--purple); background: #fbf9ff; }
+
+    .card h4 { font-size: 13.8px; font-weight: 700; margin-bottom: 7px; color: var(--text); }
+    .card p, .card ul { font-size: 12.8px; color: var(--muted); }
+    .card ul { padding-left: 17px; }
+    .card li { margin-bottom: 6px; }
+
+    .takeaway {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      padding: 11px 15px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #78350f;
+      margin-top: 16px;
+    }
+    .takeaway.green {
+      background: var(--green-soft);
+      border-left-color: var(--green);
+      color: #065f46;
+    }
+    .takeaway.blue {
+      background: var(--blue-soft);
+      border-left-color: var(--blue);
+      color: #1e3a8a;
+    }
+    .takeaway.red {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+      color: #7f1d1d;
+    }
+
+    /* Progressive disclosure drawers */
+    details.deep-dive {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    details.deep-dive summary {
+      padding: 10px 15px;
+      font-size: 12.8px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    details.deep-dive summary::-webkit-details-marker { display: none; }
+    details.deep-dive summary::after {
+      content: "展开 ▾";
+      font-size: 11.5px;
+      color: var(--blue);
+      font-weight: 600;
+    }
+    details.deep-dive[open] summary {
+      background: #f1f5f9;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+    details.deep-dive[open] summary::after { content: "收起 ▴"; }
+    .deep-body {
+      padding: 14px 16px;
+      background: #ffffff;
+      font-size: 12.8px;
+      color: #334155;
+    }
+
+    .stat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 12px 0 16px;
+    }
+    .stat-box {
+      flex: 1 1 180px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 15px;
+      background: #f8fafc;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.25;
+    }
+    .stat-val.green { color: var(--green); }
+    .stat-val.blue { color: var(--blue); }
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    pre.code-block {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      line-height: 1.55;
+      margin: 8px 0;
+      white-space: pre-wrap;
+    }
+    pre.code-mini {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 9px 11px;
+      border-radius: 7px;
+      overflow-x: auto;
+      line-height: 1.5;
+      margin: 6px 0 8px;
+      white-space: pre-wrap;
+    }
+    .io-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-top: 8px;
+    }
+    .hl-key { color: #93c5fd; }
+    .hl-str { color: #86efac; }
+    .hl-cmd { color: #fde047; font-weight: 600; }
+    .hl-cmt { color: #94a3b8; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; color: #0f172a;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; margin: 10px 0 12px; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 600; color: var(--text); }
+    tbody tr:hover { background: #f8fafc; }
+    td a { color: var(--blue); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    tr.highlight-row { background: #f0fdf4; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 7px; border-radius: 4px; background: #e2e8f0; color: #334155;
+      white-space: nowrap;
+    }
+    .tag.red { background: var(--accent-soft); color: var(--accent); }
+    .tag.blue { background: var(--blue-soft); color: var(--blue); }
+    .tag.green { background: var(--green-soft); color: var(--green); }
+    .tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .tag.amber { background: var(--amber-soft); color: #b45309; }
+
+    footer.disclaimer {
+      margin-top: 24px;
+      padding: 14px 18px;
+      font-size: 12px;
+      color: var(--subtle);
+      text-align: center;
+      border-top: 1px solid var(--border);
+      line-height: 1.7;
+    }
+    footer.disclaimer a { color: var(--blue); text-decoration: none; }
+    footer.disclaimer a:hover { text-decoration: underline; }
+
+    @media print {
+      nav.toc { display: none; }
+      body { background: #fff; padding: 0; }
+      section, header { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="toc">
+  <div class="toc-inner">
+    <span class="toc-brand">Stanford CS329Z · Lecture 5</span>
+    <div class="toc-right">
+      <div class="toc-links">
+        <a href="#map">工程全景</a>
+        <a href="#s1">1. DSPy</a>
+        <a href="#s2">2. LangGraph</a>
+        <a href="#s3">3. Agent Harness</a>
+        <a href="#s4">4. Temporal &amp; 观测</a>
+        <a href="#s5">5. 最佳实践与选型</a>
+      </div>
+      <button class="toggle-all-btn" id="toggleAll" type="button">展开全部细节</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <header>
+    <div class="badge-row">
+      <span class="badge">Stanford CS329Z · Fall 2026</span>
+      <span class="badge gray">Lecture 5 · 主讲：Michael Ryan</span>
+    </div>
+    <h1>AI Agent 框架与编排：DSPy、LangGraph、Agent Harness 与 Temporal</h1>
+    <p class="subtitle">
+      从“手写反向传播”到“用 PyTorch”，框架的价值在于<strong>抽象出通用系统模式，同时不丢掉对底层原理的掌控</strong>。<br/>
+      全课用同一个实战任务（<strong>从邮件自动提取日程并操作 <code>tinycal</code> 日历</strong>）贯通 5 大模块：
+      <strong>① 工程化三大支柱与自主性光谱 → ② DSPy 声明式优化 → ③ LangGraph 显式状态图 → ④ 开源 Agent Harness 架构权衡 → ⑤ Temporal 持久化编排、可观测性与工程避坑</strong>。
+    </p>
+    <div class="meta">
+      视频：<a href="https://www.youtube.com/watch?v=q0Q-Hy8TTps" target="_blank">YouTube Lecture 5</a> ·
+      讲义：<a href="https://web.stanford.edu/class/cs329z/slides/lecture05.pdf" target="_blank">lecture05.pdf（132 页）</a> ·
+      随堂代码：<a href="https://github.com/cs329z/lecture5-frameworks" target="_blank">cs329z/lecture5-frameworks</a> ·
+      主页：<a href="https://cs329z.stanford.edu/" target="_blank">cs329z.stanford.edu</a>
+    </div>
+  </header>
+
+  <!-- 0. 工程全景与框架地图 -->
+  <section id="map">
+    <h2><span class="num">0</span>先用 30 秒看懂全景：什么叫“工程化”构建 Agent？框架各管哪一层？</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>“搭一个能跑的 Demo”只关注模型/系统本身；而<strong>“工程化构建 AI Agent（Engineering Agents）”= Data（数据）+ System（系统/模型）+ Evals（评测）三大支柱的持续迭代闭环</strong>，外加生产级<strong>可靠性编排与可观测性</strong>。
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 320" width="900" height="320">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+          </marker>
+          <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#8c1515"/>
+          </marker>
+        </defs>
+
+        <!-- Top: Three Pillars -->
+        <rect x="12" y="8" width="876" height="74" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+        <text x="26" y="32" font-size="12" font-weight="700" fill="#8c1515">AI 系统工程三大支柱</text>
+        <text x="26" y="52" font-size="10.5" fill="#64748b">Build → Run → Eval → Improve</text>
+
+        <rect x="215" y="18" width="196" height="54" rx="7" fill="#eff6ff" stroke="#3b82f6"/>
+        <text x="313" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">① Data（数据）</text>
+        <text x="313" y="56" text-anchor="middle" font-size="9.8" fill="#1d4ed8">训练样本 · Rollouts · 示范 · 人类反馈</text>
+
+        <line x1="411" y1="45" x2="435" y2="45" stroke="#8c1515" stroke-width="1.6" marker-end="url(#arrR)"/>
+
+        <rect x="441" y="18" width="206" height="54" rx="7" fill="#fef2f2" stroke="#8c1515"/>
+        <text x="544" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8c1515">② System / Model（系统）</text>
+        <text x="544" y="56" text-anchor="middle" font-size="9.8" fill="#991b1b">LLM · Compound Workflow · Agent</text>
+
+        <line x1="647" y1="45" x2="671" y2="45" stroke="#8c1515" stroke-width="1.6" marker-end="url(#arrR)"/>
+
+        <rect x="677" y="18" width="198" height="54" rx="7" fill="#ecfdf5" stroke="#059669"/>
+        <text x="776" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">③ Eval + Metric（评测）</text>
+        <text x="776" y="56" text-anchor="middle" font-size="9.8" fill="#047857">Pass Rate · Exact Match · 成本/延迟</text>
+
+        <!-- Middle: Agency Spectrum -->
+        <text x="16" y="106" font-size="11.5" font-weight="700" fill="#475569">控制流自主性光谱（Spectrum of Control Flow / Agency）</text>
+        <line x1="330" y1="102" x2="880" y2="102" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="875" y="96" text-anchor="end" font-size="10" fill="#64748b">自主性越来越高 →</text>
+
+        <!-- Box 1: Model -->
+        <rect x="12" y="116" width="215" height="120" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+        <text x="119" y="138" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Model（单点模型）</text>
+        <text x="119" y="158" text-anchor="middle" font-size="10.2" fill="#475569">只是更大系统里的一小块</text>
+        <rect x="28" y="172" width="183" height="48" rx="6" fill="#f1f5f9"/>
+        <text x="119" y="191" text-anchor="middle" font-size="10.2" font-weight="600" fill="#334155">OpenAI API / Anthropic API</text>
+        <text x="119" y="208" text-anchor="middle" font-size="9.5" fill="#64748b">直接调用 · 无框架依赖</text>
+
+        <line x1="227" y1="176" x2="253" y2="176" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <!-- Box 2: Workflow -->
+        <rect x="259" y="116" width="298" height="120" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <text x="408" y="138" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Workflow / Compound AI（第 1-2 节）</text>
+        <text x="408" y="158" text-anchor="middle" font-size="10.2" fill="#1e40af">逻辑与编排掌握在<tspan font-weight="700">程序代码</tspan>手中</text>
+        <rect x="275" y="172" width="128" height="48" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+        <text x="339" y="191" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">DSPy</text>
+        <text x="339" y="208" text-anchor="middle" font-size="9.2" fill="#475569">签名 · 模块 · 自动优化</text>
+        <rect x="413" y="172" width="128" height="48" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+        <text x="477" y="191" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">LangGraph</text>
+        <text x="477" y="208" text-anchor="middle" font-size="9.2" fill="#475569">状态 · 节点 · 条件边</text>
+
+        <line x1="557" y1="176" x2="583" y2="176" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+        <!-- Box 3: Agent -->
+        <rect x="589" y="116" width="299" height="120" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+        <text x="738" y="138" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5b21b6">Agent Harness（第 3 节）</text>
+        <text x="738" y="158" text-anchor="middle" font-size="10.2" fill="#6d28d9">控制流交给 <tspan font-weight="700">AI 模型</tspan>动态决定下一步</text>
+        <rect x="605" y="172" width="267" height="48" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+        <text x="738" y="191" text-anchor="middle" font-size="10.2" font-weight="700" fill="#5b21b6">mini-SWE-agent · OpenHands · Pi · OpenClaw</text>
+        <text x="738" y="208" text-anchor="middle" font-size="9.2" fill="#64748b">工具集 · 历史形态 · 终端持久性 · 唤醒策略</text>
+
+        <!-- Bottom: Cross-cutting Infrastructure -->
+        <rect x="12" y="252" width="430" height="58" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+        <text x="227" y="274" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">可靠性与持久化编排（Reliability · 第 4 节）</text>
+        <text x="227" y="295" text-anchor="middle" font-size="10.2" fill="#78350f">Temporal：崩溃自动恢复、Flaky 自动重试、长周期睡眠定时</text>
+
+        <rect x="458" y="252" width="430" height="58" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+        <text x="673" y="274" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">可观测性与追踪（Observability · 第 4 节）</text>
+        <text x="673" y="295" text-anchor="middle" font-size="10.2" fill="#047857">MLflow · LangSmith · LangFuse：全链路 Trace、Token 监控与排障</text>
+      </svg>
+      <div class="diagram-caption">图 1：CS329Z Lecture 5 全景图——三大工程支柱、自主性光谱与横切基础设施</div>
+    </div>
+
+    <div class="takeaway blue">
+      <strong>💡 贯穿全课的统一实战任务（<code>tinycal</code>）：</strong>
+      Michael Ryan 专门写了一个零依赖本地日历应用 <code>tinycal</code>（提供 <code>add_event</code>、<code>list_events</code>、<code>find_free_slots</code>、<code>update_event</code> 等工具 + 实时网页界面），配合 50 封带标注的合成邮件（<code>data/emails.json</code>），分别用 <strong>DSPy → LangGraph → Temporal</strong> 完整实现一遍，让你直观对比三种抽象的差异。
+    </div>
+  </section>
+
+  <!-- 1. DSPy -->
+  <section id="s1">
+    <h2><span class="num">1</span>工作流框架（一）：DSPy —— 把“手写 Prompt”变成“写程序 + 自动编译优化”</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>传统开发靠手动拼接脆弱的 Prompt 字符串；DSPy 借鉴 PyTorch 思路，用 <strong>Signatures（定义输入输出契约）+ Modules（组合推理策略与 Python 逻辑）+ Optimizers（用数据和指标自动优化 Prompt/权重）</strong> 三层抽象，把 Prompt 工程变成系统化的程序优化。
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 210" width="900" height="210">
+        <defs>
+          <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+        </defs>
+
+        <!-- Layer 1: Signature -->
+        <rect x="14" y="18" width="230" height="170" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="129" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">① Signatures (What)</text>
+        <text x="129" y="62" text-anchor="middle" font-size="10.5" fill="#1d4ed8">严格定义输入/输出类型契约</text>
+        <rect x="28" y="76" width="202" height="96" rx="6" fill="#ffffff" stroke="#bfdbfe"/>
+        <text x="38" y="96" font-size="10" font-family="monospace" fill="#0f172a">email: str</text>
+        <text x="38" y="114" font-size="10" font-family="monospace" fill="#2563eb">  -> event_name: str | None</text>
+        <text x="38" y="130" font-size="10" font-family="monospace" fill="#2563eb">     date: dt.date | None</text>
+        <text x="38" y="146" font-size="10" font-family="monospace" fill="#2563eb">     start: dt.time | None</text>
+        <text x="38" y="162" font-size="10" font-family="monospace" fill="#2563eb">     duration_minutes: int</text>
+
+        <line x1="244" y1="103" x2="278" y2="103" stroke="#2563eb" stroke-width="2" marker-end="url(#arrB)"/>
+
+        <!-- Layer 2: Modules -->
+        <rect x="284" y="18" width="262" height="170" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="415" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">② Modules (How)</text>
+        <text x="415" y="62" text-anchor="middle" font-size="10.5" fill="#6d28d9">选择推理策略 + 组合 Python 控制流</text>
+        <rect x="298" y="76" width="112" height="40" rx="6" fill="#ffffff" stroke="#ddd6fe"/>
+        <text x="354" y="94" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">Predict / CoT</text>
+        <text x="354" y="109" text-anchor="middle" font-size="9" fill="#64748b">单步 / 思维链</text>
+
+        <rect x="420" y="76" width="112" height="40" rx="6" fill="#ffffff" stroke="#ddd6fe"/>
+        <text x="476" y="94" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">ReAct / RLM</text>
+        <text x="476" y="109" text-anchor="middle" font-size="9" fill="#64748b">工具代理 / 递归长文</text>
+
+        <rect x="298" y="126" width="234" height="46" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+        <text x="415" y="145" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">dspy.Module.forward()</text>
+        <text x="415" y="162" text-anchor="middle" font-size="9.5" fill="#475569">用原生 Python if/for 串联多个子模块与工具</text>
+
+        <line x1="546" y1="103" x2="580" y2="103" stroke="#059669" stroke-width="2" marker-end="url(#arrG)"/>
+
+        <!-- Layer 3: Optimizers -->
+        <rect x="586" y="18" width="300" height="170" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+        <text x="736" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">③ Optimizers (自动编译优化)</text>
+        <text x="736" y="62" text-anchor="middle" font-size="10.5" fill="#047857">输入 Data + Metric → 自动重写 Prompt/权重</text>
+        <rect x="602" y="76" width="268" height="96" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+        <text x="736" y="96" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">课堂实测：GEPA 优化器</text>
+        <text x="736" y="116" text-anchor="middle" font-size="9.8" fill="#334155">反思模型 (gpt-5.4-nano) 分析错题反馈</text>
+        <text x="736" y="133" text-anchor="middle" font-size="9.8" fill="#334155">自动重写 Gemma 3 12B 的指令文本</text>
+        <text x="736" y="156" text-anchor="middle" font-size="11.5" font-weight="800" fill="#059669">测试集准确率：55.0% → 100.0%</text>
+      </svg>
+      <div class="diagram-caption">图 2：DSPy 三层核心抽象——契约（Signatures）、执行与组合（Modules）、数据驱动优化（Optimizers）</div>
+    </div>
+
+    <h3 class="sub">1.1 Signatures 与 Modules：把“提取邮件日程”写成干净的 Python 类</h3>
+    <div class="grid-2">
+      <div class="card blue">
+        <h4>Signatures：告别格式漂移（<code>"Positive"</code> vs <code>"positive"</code>）</h4>
+        <p>早期只写 <code>"message -> sentiment"</code> 时，模型会输出大小写不统一的结果；加上 Python 类型标注后，DSPy 自动生成结构化提示词并强解析为原生 Python 对象（如 <code>datetime.date</code>、<code>Literal</code>）。</p>
+<pre class="code-mini"><span class="hl-key">class</span> <span class="hl-cmd">ExtractEvent</span>(dspy.Signature):
+    <span class="hl-str">"""Extract event details from an email."""</span>
+    email: str = dspy.InputField()
+    event_name: str | None = dspy.OutputField()
+    date: dt.date | None = dspy.OutputField()
+    start: dt.time | None = dspy.OutputField(desc=<span class="hl-str">"24-hour clock"</span>)
+    duration_minutes: int | None = dspy.OutputField(desc=<span class="hl-str">"minutes"</span>)</pre>
+      </div>
+      <div class="card purple">
+        <h4>Modules：推理策略可热插拔 + 原生 Python 编排</h4>
+        <p>同一份 Signature，把 <code>dspy.Predict</code> 换成 <code>dspy.ChainOfThought</code> 即可自动获得 <code>reasoning</code> 思维链；多个子模块像 PyTorch <code>nn.Module</code> 一样在 <code>forward()</code> 里用纯 Python <code>if</code> 串联。</p>
+<pre class="code-mini"><span class="hl-key">class</span> <span class="hl-cmd">UpdateCalendarFromEmail</span>(dspy.Module):
+    <span class="hl-key">def</span> __init__(self):
+        self.extract = dspy.ChainOfThought(ExtractEvent)
+        self.pick_emoji = dspy.ChainOfThought(PickEmoji)
+
+    <span class="hl-key">def</span> forward(self, email: str):
+        d = self.extract(email=email)
+        <span class="hl-key">if</span> None <span class="hl-key">in</span> (d.event_name, d.date, d.start):
+            <span class="hl-key">return</span> dspy.Prediction(event=None, status=<span class="hl-str">"no event"</span>)
+        emoji = self.pick_emoji(event_name=d.event_name).emoji
+        ev = tinycal.add_event(d.event_name, d.date, d.start, emoji=emoji)
+        <span class="hl-key">return</span> dspy.Prediction(event=ev, status=<span class="hl-str">"added"</span>)</pre>
+      </div>
+    </div>
+
+    <h3 class="sub">1.2 Optimizers 实战：用 GEPA 让小模型（Gemma 3 12B）逆袭满分</h3>
+    <p class="body-text">
+      这是整节课最震撼的现场实验：用 <code>gpt-5.4-nano</code> 直接跑 20 封测试邮件可以拿 <strong>100%</strong>，但换成便宜的小模型 <code>google/gemma-3-12b-it</code> 只有 <strong>55%（11/20）</strong>。我们不微调权重、也不手动改 Prompt，只提供<strong>30 条训练数据 + 带文字诊断的 Metric 函数</strong>，交给 <code>dspy.GEPA</code> 自动优化：
+    </p>
+
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-val">55.0%</div>
+        <div class="stat-label">Gemma 3 12B 优化前（11/20）<br/>仅一句 docstring 指令</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val blue">100 次</div>
+        <div class="stat-label">GEPA 评估预算（约 3 分钟）<br/>强模型反思错题自动改写指令</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val green">100.0%</div>
+        <div class="stat-label">Gemma 3 12B 优化后（20/20）<br/>零权重改动，追平大模型</div>
+      </div>
+    </div>
+
+    <h3 class="sub">1.3 DSPy 内置 Agent 模块：<code>dspy.ReAct</code> 与 <code>dspy.RLM</code>（递归长上下文）</h3>
+    <div class="grid-2">
+      <div class="card green">
+        <h4><code>dspy.ReAct</code>：一行代码拉起工具调用 Agent</h4>
+        <p>只需声明签名和工具列表，模型自主循环“思考 → 调工具（查课表、找空档、加日程、批改 emoji）→ 观察 → 总结”。</p>
+<pre class="code-mini">agent = dspy.ReAct(<span class="hl-str">"request -> summary"</span>, tools=tinycal.TOOLS)
+res = agent(request=<span class="hl-str">"10月7日下午课后约 John 喝30分钟咖啡，"</span>
+                    <span class="hl-str">"并把本周所有课程加上书本 emoji"</span>)</pre>
+      </div>
+      <div class="card amber">
+        <h4><code>dspy.RLM</code>：专治超长文本 Context Rot 的“递归语言模型”</h4>
+        <p><strong>核心巧思（Variable Space vs Token Space）：</strong>面对 50 封邮件或百万行日志，<code>RLM</code> <strong>不把全文硬塞进 Prompt</strong>，而是将其作为 Python 变量放进沙箱 REPL；外层模型写代码搜索/切片，再通过 <code>llm_query()</code> 递归调用子模型语义分析，彻底避开长文本注意力退化。</p>
+<pre class="code-mini">rlm = dspy.RLM(<span class="hl-str">"inbox, question -> event_names: list[str], dates: list[str]"</span>,
+               max_iters=8)
+res = rlm(inbox=all_50_emails,
+          question=<span class="hl-str">"Which events are held in the Gates building?"</span>)</pre>
+      </div>
+    </div>
+
+    <details class="deep-dive">
+      <summary>💻 展开查看：GEPA 优化器完整代码 + <code>inspect_history()</code> 底层真相</summary>
+      <div class="deep-body">
+        <p style="margin-bottom:8px;"><strong>关键点：</strong>GEPA 之所以高效，是因为 <code>event_metric</code> 不仅返回 0/1 分数，还返回<strong>人类可读的错误诊断 <code>feedback</code></strong>，让反思大模型（<code>reflection_lm</code>）精准知道小模型错在日期格式、24 小时制还是时长解析，从而针对性地重写 <code>signature.instructions</code>。</p>
+<pre class="code-block"><span class="hl-cmt"># 1. 准备带诊断反馈的 Metric</span>
+<span class="hl-key">def</span> <span class="hl-cmd">event_metric</span>(gold, pred, trace=None, pred_name=None, pred_trace=None):
+    checks = {
+        <span class="hl-str">"date"</span>: str(pred.date) == gold.date,
+        <span class="hl-str">"start"</span>: str(pred.start)[:5] == gold.start,
+        <span class="hl-str">"duration_minutes"</span>: pred.duration_minutes == gold.duration_minutes,
+    }
+    score = float(all(checks.values()))
+    wrong = [f<span class="hl-str">"{k}: expected {getattr(gold, k)!r}, got {getattr(pred, k)!r}"</span>
+             <span class="hl-key">for</span> k, ok <span class="hl-key">in</span> checks.items() <span class="hl-key">if not</span> ok]
+    feedback = <span class="hl-str">"All fields correct."</span> <span class="hl-key">if not</span> wrong <span class="hl-key">else</span> <span class="hl-str">"Wrong -> "</span> + <span class="hl-str">"; "</span>.join(wrong)
+    <span class="hl-key">return</span> dspy.Prediction(score=score, feedback=feedback)
+
+<span class="hl-cmt"># 2. 用强模型反思、优化小模型（仅修改指令文本）</span>
+gepa = dspy.GEPA(metric=event_metric, max_metric_calls=100,
+                 reflection_lm=dspy_llm, num_threads=8)
+extract_optimized = gepa.compile(extract_small, trainset=trainset)
+
+<span class="hl-cmt"># 3. 永远记得用 inspect_history() 看底层发给 LLM 的真实 Prompt！</span>
+small_lm.inspect_history(n=1)</pre>
+        <p style="margin-top:8px;">调用 <code>inspect_history()</code> 可以看到 DSPy 底层自动生成的 System Message：它把输入/输出字段名、类型标注和 <code>desc</code> 拼成了带有 <code>[[ ## field ## ]]</code> 分隔标记的结构化模板——<strong>没有黑魔法，全是可检查的文本协议</strong>。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 2. LangGraph -->
+  <section id="s2">
+    <h2><span class="num">2</span>工作流框架（二）：LangGraph —— 显式状态机与有向图编排</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>如果说 DSPy 的核心是“声明式函数 + 自动编译优化”，那么 LangGraph 的核心就是<strong>显式状态图（StateGraph）</strong>：全图共享一份 <code>State</code>（黑板），每个 <code>Node</code> 是读写黑板的函数，<code>Edges / Conditional Edges</code> 显式刻画分支与循环。
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 225" width="900" height="225">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+          <marker id="arrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+          </marker>
+        </defs>
+
+        <!-- Left panel: Workflow (Conditional DAG) -->
+        <rect x="10" y="10" width="500" height="205" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+        <text x="26" y="32" font-size="12" font-weight="700" fill="#1e3a8a">① LangGraph 工作流：条件分支图（CalendarWorkflow）</text>
+        <text x="26" y="49" font-size="10" fill="#64748b">共享 State = { email, details, emoji, status }</text>
+
+        <rect x="28" y="96" width="56" height="34" rx="17" fill="#0f172a"/>
+        <text x="56" y="117" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">START</text>
+
+        <line x1="84" y1="113" x2="108" y2="113" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+        <rect x="114" y="92" width="92" height="42" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="160" y="110" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">extract</text>
+        <text x="160" y="125" text-anchor="middle" font-size="9" fill="#2563eb">写 details</text>
+
+        <!-- Conditional edge 1: has event -->
+        <path d="M 206 105 Q 232 82 254 82" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr2)"/>
+        <text x="232" y="74" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">有日程</text>
+
+        <rect x="260" y="61" width="94" height="42" rx="7" fill="#eff6ff" stroke="#2563eb"/>
+        <text x="307" y="79" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">pick_emoji</text>
+        <text x="307" y="94" text-anchor="middle" font-size="9" fill="#2563eb">写 emoji</text>
+
+        <line x1="354" y1="82" x2="378" y2="82" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+        <rect x="384" y="61" width="110" height="42" rx="7" fill="#ecfdf5" stroke="#059669"/>
+        <text x="439" y="79" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">add_to_calendar</text>
+        <text x="439" y="94" text-anchor="middle" font-size="9" fill="#047857">调 tinycal</text>
+
+        <!-- Conditional edge 2: no event -->
+        <path d="M 206 124 Q 260 176 410 176" fill="none" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr2)"/>
+        <text x="295" y="166" text-anchor="middle" font-size="9.2" font-weight="700" fill="#b45309">route() 判定无日程 → 直接结束</text>
+
+        <line x1="439" y1="103" x2="439" y2="152" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+        <rect x="414" y="158" width="52" height="34" rx="17" fill="#8c1515"/>
+        <text x="440" y="179" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">END</text>
+
+        <!-- Right panel: Agent Loop -->
+        <rect x="526" y="10" width="364" height="205" rx="10" fill="#fbf9ff" stroke="#c4b5fd" stroke-width="1.5"/>
+        <text x="542" y="32" font-size="12" font-weight="700" fill="#5b21b6">② LangGraph Agent：带环图（create_agent）</text>
+        <text x="542" y="49" font-size="10" fill="#6d28d9">共享 State = { messages: list[Message] }</text>
+
+        <rect x="546" y="104" width="54" height="32" rx="16" fill="#0f172a"/>
+        <text x="573" y="124" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">START</text>
+
+        <line x1="600" y1="120" x2="626" y2="120" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#arrP)"/>
+
+        <rect x="632" y="96" width="96" height="48" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.8"/>
+        <text x="680" y="117" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">LLM 节点</text>
+        <text x="680" y="133" text-anchor="middle" font-size="9" fill="#6d28d9">读历史 · 下决策</text>
+
+        <!-- Loop to Tools -->
+        <path d="M 680 96 C 680 62, 782 62, 782 90" fill="none" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrP)"/>
+        <text x="732" y="68" text-anchor="middle" font-size="9.2" font-weight="700" fill="#7c3aed">有 tool_call</text>
+
+        <rect x="742" y="96" width="90" height="48" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+        <text x="787" y="117" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Tools 节点</text>
+        <text x="787" y="133" text-anchor="middle" font-size="9" fill="#047857">执行并追加结果</text>
+
+        <path d="M 787 144 C 787 174, 680 174, 680 150" fill="none" stroke="#059669" stroke-width="1.6" marker-end="url(#arrP)"/>
+        <text x="734" y="182" text-anchor="middle" font-size="9" fill="#047857">回传 ToolMessage</text>
+
+        <!-- Exit to END -->
+        <path d="M 662 144 L 600 182" fill="none" stroke="#8c1515" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr2)"/>
+        <text x="605" y="160" text-anchor="middle" font-size="9" font-weight="700" fill="#8c1515">无调用</text>
+
+        <rect x="546" y="170" width="52" height="30" rx="15" fill="#8c1515"/>
+        <text x="572" y="189" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">END</text>
+      </svg>
+      <div class="diagram-caption">图 3：LangGraph 核心心智模型——左为显式条件分支工作流，右为 LLM↔Tools 闭环 Agent</div>
+    </div>
+
+    <h3 class="sub">2.1 同一任务用 LangGraph 实现：State + Node + Conditional Edge</h3>
+    <div class="grid-2">
+      <div class="card blue">
+        <h4>核心步骤（定义状态 → 节点 → 路由 → 编译图）</h4>
+<pre class="code-mini"><span class="hl-key">class</span> <span class="hl-cmd">CalendarState</span>(TypedDict):
+    email: str
+    details: EventDetails | None
+    emoji: str
+    status: str
+
+<span class="hl-cmt"># 节点只返回“改动的局部状态”，LangGraph 自动合并</span>
+<span class="hl-key">def</span> <span class="hl-cmd">extract_node</span>(state: CalendarState):
+    <span class="hl-key">return</span> {<span class="hl-str">"details"</span>: extract_llm.invoke(state[<span class="hl-str">"email"</span>])}
+
+<span class="hl-cmt"># 条件边：纯 Python 函数决定下一跳去哪</span>
+<span class="hl-key">def</span> <span class="hl-cmd">route</span>(state: CalendarState) -> Literal[<span class="hl-str">"pick_emoji"</span>, <span class="hl-str">"__end__"</span>]:
+    d = state[<span class="hl-str">"details"</span>]
+    <span class="hl-key">return</span> <span class="hl-str">"pick_emoji"</span> <span class="hl-key">if</span> (d.event_name <span class="hl-key">and</span> d.date <span class="hl-key">and</span> d.start) <span class="hl-key">else</span> END</pre>
+      </div>
+      <div class="card purple">
+        <h4>组装图与两行创建 Agent</h4>
+<pre class="code-mini">builder = StateGraph(CalendarState)
+builder.add_node(<span class="hl-str">"extract"</span>, extract_node)
+builder.add_node(<span class="hl-str">"pick_emoji"</span>, pick_emoji_node)
+builder.add_node(<span class="hl-str">"add_to_calendar"</span>, add_to_calendar_node)
+
+builder.add_edge(START, <span class="hl-str">"extract"</span>)
+builder.add_conditional_edges(<span class="hl-str">"extract"</span>, route)
+builder.add_edge(<span class="hl-str">"pick_emoji"</span>, <span class="hl-str">"add_to_calendar"</span>)
+builder.add_edge(<span class="hl-str">"add_to_calendar"</span>, END)
+calendar_graph = builder.compile()
+
+<span class="hl-cmt"># 内置 Agent 同样只需两行，底层就是图 3 右侧的循环图</span>
+<span class="hl-key">from</span> langchain.agents <span class="hl-key">import</span> create_agent
+cal_agent = create_agent(langchain_llm, tools=tinycal.TOOLS)</pre>
+      </div>
+    </div>
+
+    <h3 class="sub">2.2 DSPy vs LangGraph：核心抽象对比（何时选谁？）</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:16%">对比维度</th>
+          <th style="width:42%">DSPy（声明式程序 + 编译器）</th>
+          <th style="width:42%">LangGraph（显式状态机图）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>核心抽象</strong></td>
+          <td><code>Signature</code>（契约）+ <code>Module</code>（策略与逻辑）+ <code>Optimizer</code></td>
+          <td><code>State</code>（共享黑板）+ <code>Node</code>（读写函数）+ <code>Edge</code>（控制流）</td>
+        </tr>
+        <tr>
+          <td><strong>结构化 I/O</strong></td>
+          <td>内置强类型 <code>dspy.Signature</code> 字段标注</td>
+          <td>依赖 Pydantic <code>BaseModel</code> + <code>with_structured_output()</code></td>
+        </tr>
+        <tr>
+          <td><strong>控制流表达</strong></td>
+          <td>直接写普通 Python <code>if/for/while</code>，自然灵活</td>
+          <td>显式建图（<code>add_edge</code> / <code>add_conditional_edges</code>），可自动导出 Mermaid 图可视化</td>
+        </tr>
+        <tr>
+          <td><strong>自动优化</strong></td>
+          <td><span class="tag green">核心强项</span> 内置 <code>GEPA</code> / <code>MIPRO</code> 等优化器，数据+指标直接编译提分</td>
+          <td>无内置自动 Prompt 编译，需手工调优或外部结合评测工具</td>
+        </tr>
+        <tr>
+          <td><strong>最佳定位</strong></td>
+          <td><strong>需要持续迭代提效、把大模型蒸馏到小模型、多步推理/RAG 管道</strong></td>
+          <td><strong>复杂多分支业务流、人工审批中断（Human-in-the-loop）、显式状态可视化管理</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="takeaway">
+      <strong>⚡ 关键认知：二者并不互斥！</strong>完全可以在 LangGraph 的某个 <code>Node</code> 内部运行经过 DSPy 编译优化的模块——让 LangGraph 管宏观状态流转，让 DSPy 管微观 LLM 调用质量。
+    </div>
+  </section>
+
+  <!-- 3. Open Source Agent Harnesses -->
+  <section id="s3">
+    <h2><span class="num">3</span>开源 Agent Harness 深度拆解：壳子（Harness）决定成败与成本</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>当控制流交给 AI 模型后，包裹在 LLM 外面的代码层——包括<strong>工具集、历史上下文管理、执行环境、防死循环与触发机制</strong>——统称为 <strong>Agent Harness（代理壳/运行框架）</strong>。没有唯一“标准答案”，不同 Harness 都在<strong>成功率、成本、延迟与用户控制权</strong>之间做截然不同的权衡。
+    </div>
+
+    <h3 class="sub">3.1 四个代表性开源 Harness 的设计哲学大对比</h3>
+    <div class="grid-2">
+      <div class="card blue">
+        <h4>1. mini-SWE-agent <span class="tag blue">极致无状态</span></h4>
+        <ul>
+          <li><strong>工具集：</strong>只有 <strong>1 个工具——<code>bash</code></strong>，大道至简。</li>
+          <li><strong>历史存储：</strong>纯线性消息列表（append-only），每一步直接追加，不做花哨裁剪。</li>
+          <li><strong>执行环境：</strong>每次动作通过 <code>subprocess.run</code> 独立执行——<strong>完全无状态 Shell</strong>（不保留上次的 <code>cd</code> 或环境变量）。</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <h4>2. OpenHands <span class="tag green">事件溯源 + 工程防呆</span></h4>
+        <ul>
+          <li><strong>历史存储：</strong>每步保存为磁盘上的<strong>独立 JSON 事件文件</strong>，每次请求模型前从事件流重建消息上下文。</li>
+          <li><strong>执行环境：</strong>维护<strong>持久化 <code>tmux</code> 终端</strong>，<code>cd</code>、环境变量与虚拟环境跨命令持久保留。</li>
+          <li><strong>安全熔断：</strong>内置死循环检测器——若同一动作和相同结果连续重复 <strong>4 次</strong>，自动终止运行。</li>
+        </ul>
+      </div>
+      <div class="card purple">
+        <h4>3. Pi Agent <span class="tag purple">极简 4 工具 + 树状历史</span></h4>
+        <ul>
+          <li><strong>工具与提示：</strong>仅 <strong>4 个工具</strong>（<code>read</code> / <code>write</code> / <code>edit</code> / <code>bash</code>），System Prompt 严格控制在 <strong>1,000 tokens 以内</strong>。</li>
+          <li><strong>历史存储：</strong>采用<strong>树状结构（Tree）</strong>而非线性列表——支持随时回退到历史节点开新分支探索。</li>
+          <li><strong>刻意克制：</strong>无权限弹窗拦截（直接继承启动权限）、<strong>刻意不做 Plan Mode 和 Sub-agent 工具</strong>。</li>
+        </ul>
+      </div>
+      <div class="card amber">
+        <h4>4. OpenClaw <span class="tag amber">常驻主动型个人 Agent</span></h4>
+        <ul>
+          <li><strong>主动唤醒：</strong>每 <strong>30 分钟</strong>触发一次定时心跳（Heartbeat），若无需打扰用户则回复 <code>NO_REPLY</code> 保持静默。</li>
+          <li><strong>运行形态：</strong>单个常驻 Gateway 进程统一接管所有聊天渠道。</li>
+          <li><strong>人格与记忆：</strong>由 Markdown 文件（<code>AGENTS.md</code> / <code>SOUL.md</code> / <code>IDENTITY.md</code> / <code>USER.md</code> / <code>MEMORY.md</code>）注入 System Prompt；<strong>每晚凌晨 3 点</strong>后台任务自动梳理当天笔记并沉淀进 <code>MEMORY.md</code>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="sub">3.2 两个颠覆直觉的前沿发现：HarnessTax 与 Meta-Harness</h3>
+    <div class="grid-2">
+      <div class="card red">
+        <h4>📉 HarnessTax（UC Berkeley &amp; Arena AI, 2026）</h4>
+        <p><strong>核心发现：</strong>在固定底层大模型的前提下，更换不同的编码 Agent Harness（如 Claude Code、Codex CLI、Pi），<strong>任务成功率往往没有统计学上的显著提升，但财务成本却可能暴涨高达 5 倍！</strong></p>
+        <p style="margin-top:6px;"><strong>为什么会交“壳子税”？</strong>臃肿的 System Prompt、每轮对话反复塞入模型根本用不到的海量工具 Schema、以及低效的子代理扇出（fan-out）。极简的 <strong>Pi Agent</strong> 反而稳居“成本-成功率”的 Pareto 前沿。</p>
+      </div>
+      <div class="card green">
+        <h4>🧬 Meta-Harness（Stanford IRIS Lab, 2026）</h4>
+        <p><strong>核心思想：</strong>模型权重靠梯度下降优化，Prompt 靠 DSPy 优化，为什么外层的 Harness 代码还在纯手写？</p>
+        <p style="margin-top:6px;"><strong>做法：</strong>用外层搜索 Agent 直接读取候选 Harness 的<strong>完整源码、评测分数与数百万 Token 级的原始执行 Trace 文件系统</strong>（而非压扁成一个标量分），端到端自动迭代重写 Harness 代码，在 TerminalBench-2 等任务上同时实现<strong>更高准确率 + 更低上下文开销</strong>。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Orchestration and Telemetry -->
+  <section id="s4">
+    <h2><span class="num">4</span>生产级持久化编排与可观测性：Temporal 与 Telemetry</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>METR 时间跨度基准显示，AI Agent 能胜任的任务长度正在指数级增长。当一个 Agent 要跑几十分钟、甚至跨天等待事件时，<strong>API 503、限流、网络抖动、机器重启都是必然事件</strong>。靠 <code>Temporal</code> 实现持久化执行，靠 <code>MLflow / LangSmith / LangFuse</code> 实现全链路可观测，才是“工程化”与“玩具脚本”的分水岭。
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 235" width="900" height="235">
+        <defs>
+          <marker id="arrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+          <marker id="arrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+        </defs>
+
+        <!-- Client -->
+        <rect x="14" y="72" width="150" height="90" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+        <text x="89" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">Your Code</text>
+        <text x="89" y="120" text-anchor="middle" font-size="10.5" fill="#1d4ed8">(Temporal Client)</text>
+        <text x="89" y="144" text-anchor="middle" font-size="9.2" fill="#475569">start_workflow()</text>
+
+        <line x1="164" y1="117" x2="210" y2="117" stroke="#475569" stroke-width="1.8" marker-end="url(#arrT)"/>
+
+        <!-- Temporal Server -->
+        <rect x="216" y="18" width="332" height="198" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+        <text x="382" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">Temporal Server（核心状态与调度中枢）</text>
+
+        <rect x="234" y="56" width="144" height="142" rx="8" fill="#ffffff" stroke="#fcd34d"/>
+        <text x="306" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">Storage</text>
+        <text x="306" y="100" text-anchor="middle" font-size="9.8" fill="#78350f">完整事件历史</text>
+        <text x="306" y="116" text-anchor="middle" font-size="9.8" fill="#78350f">Execution History</text>
+        <text x="306" y="132" text-anchor="middle" font-size="9.8" fill="#78350f">&amp; 持久化计时器</text>
+        <rect x="246" y="148" width="120" height="36" rx="5" fill="#fef3c7"/>
+        <text x="306" y="164" text-anchor="middle" font-size="9" font-weight="700" fill="#b45309">崩溃后按历史 Replay</text>
+        <text x="306" y="177" text-anchor="middle" font-size="8.8" fill="#92400e">已完成 LLM 绝不重跑</text>
+
+        <rect x="392" y="56" width="140" height="142" rx="8" fill="#ffffff" stroke="#fcd34d"/>
+        <text x="462" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">Task Queue</text>
+        <rect x="404" y="92" width="116" height="40" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="462" y="110" text-anchor="middle" font-size="10" font-weight="700" fill="#1e3a8a">Workflow Queue</text>
+        <text x="462" y="124" text-anchor="middle" font-size="8.8" fill="#475569">确定性编排任务</text>
+
+        <rect x="404" y="144" width="116" height="40" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="462" y="162" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">Activity Queue</text>
+        <text x="462" y="176" text-anchor="middle" font-size="8.8" fill="#475569">LLM / API 易错任务</text>
+
+        <!-- Arrows to Workers -->
+        <line x1="548" y1="108" x2="604" y2="82" stroke="#d97706" stroke-width="1.8" marker-end="url(#arrA)"/>
+        <line x1="548" y1="158" x2="604" y2="174" stroke="#d97706" stroke-width="1.8" marker-end="url(#arrA)"/>
+
+        <!-- Workers -->
+        <rect x="610" y="24" width="276" height="86" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="748" y="48" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">Workflow Workers（必须确定性）</text>
+        <text x="748" y="68" text-anchor="middle" font-size="9.8" fill="#334155">只做编排逻辑与 workflow.sleep()</text>
+        <text x="748" y="86" text-anchor="middle" font-size="9.5" fill="#64748b">禁止直接调 LLM 或外部 I/O（防 Replay 不一致）</text>
+
+        <rect x="610" y="128" width="276" height="86" rx="10" fill="#f7fefb" stroke="#059669" stroke-width="1.5"/>
+        <text x="748" y="152" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">Activity Workers（允许失败与重试）</text>
+        <text x="748" y="172" text-anchor="middle" font-size="9.8" fill="#334155">包装 DSPy 调用、数据库、外部 API</text>
+        <text x="748" y="190" text-anchor="middle" font-size="9.5" fill="#047857">失败按 RetryPolicy 自动退避重试，成功即落盘</text>
+      </svg>
+      <div class="diagram-caption">图 4：Temporal 持久化执行架构——把易失败的 LLM/API（Activity）与确定性编排（Workflow）彻底分离</div>
+    </div>
+
+    <h3 class="sub">4.1 Temporal 随堂三大硬核特性（直接复用第 1 节的 DSPy 模块）</h3>
+    <div class="grid-3">
+      <div class="card blue">
+        <h4>① Activity 与 Workflow 解耦</h4>
+        <p>把容易失败的 <code>extract_event</code>、<code>select_emoji</code>、<code>add_to_calendar</code> 标为 <code>@activity.defn</code>；在 <code>@workflow.defn</code> 里用 <code>execute_activity()</code> 串联，每一步输入输出自动记录在 Temporal UI（<code>:8233</code>）可供回放。</p>
+      </div>
+      <div class="card amber">
+        <h4>② 服务端自动重试（Flaky 容错）</h4>
+        <p>课堂模拟 <code>select_emoji</code> 前两次抛出 <code>503 Service Unavailable</code>、第 3 次成功。只要配好 <code>RetryPolicy(initial_interval=1s, maximum_attempts=5)</code>，服务端自动退避重试，<strong>业务代码无需手写一堆 <code>try/except</code></strong>。</p>
+      </div>
+      <div class="card green">
+        <h4>③ 跨崩溃长周期睡眠（断点续跑）</h4>
+        <p><code>ReminderWorkflow</code> 写完日历后调用 <code>await workflow.sleep(seconds)</code>（支持睡数月甚至数年）。课堂直接<strong>杀掉 Worker 进程</strong>，状态仍为 <code>RUNNING</code>；重启新 Worker 后直接从睡眠点醒来收尾，<strong>绝不重跑之前的 LLM 提取，也不会写重复日程！</strong></p>
+      </div>
+    </div>
+
+    <details class="deep-dive">
+      <summary>💻 展开查看：Temporal 包装 DSPy + 杀 Worker 断点续跑核心代码</summary>
+      <div class="deep-body">
+<pre class="code-block"><span class="hl-cmt"># 1. 易失败的外部/LLM 调用封装为 Activity</span>
+@activity.defn
+<span class="hl-key">def</span> <span class="hl-cmd">extract_event</span>(email: str) -> dict | None:
+    d = extract_cot(email=email)  <span class="hl-cmt"># 复用第 1 节的 DSPy ChainOfThought</span>
+    <span class="hl-key">if</span> None <span class="hl-key">in</span> (d.event_name, d.date, d.start): <span class="hl-key">return</span> None
+    <span class="hl-key">return</span> {<span class="hl-str">"title"</span>: d.event_name, <span class="hl-str">"date"</span>: str(d.date), <span class="hl-str">"start"</span>: str(d.start)[:5]}
+
+<span class="hl-cmt"># 2. 确定性 Workflow 串联 Activities 并配置统一重试策略</span>
+RETRY = RetryPolicy(initial_interval=timedelta(seconds=1), maximum_attempts=5)
+
+@workflow.defn(sandboxed=False)
+<span class="hl-key">class</span> <span class="hl-cmd">CalendarWorkflow</span>:
+    @workflow.run
+    <span class="hl-key">async def</span> run(self, email: str) -> str:
+        details = <span class="hl-key">await</span> workflow.execute_activity(
+            extract_event, email, start_to_close_timeout=timedelta(minutes=1), retry_policy=RETRY)
+        <span class="hl-key">if</span> details <span class="hl-key">is</span> None: <span class="hl-key">return</span> <span class="hl-str">"no event found"</span>
+        emoji = <span class="hl-key">await</span> workflow.execute_activity(
+            select_emoji, details[<span class="hl-str">"title"</span>], start_to_close_timeout=timedelta(minutes=1), retry_policy=RETRY)
+        <span class="hl-key">return await</span> workflow.execute_activity(
+            add_to_calendar, args=[details, emoji], start_to_close_timeout=timedelta(minutes=1), retry_policy=RETRY)
+
+<span class="hl-cmt"># 3. 长周期定时：即使期间 Worker 宕机，重启后直接继续，绝不重复添加日程</span>
+@workflow.defn(sandboxed=False)
+<span class="hl-key">class</span> <span class="hl-cmd">ReminderWorkflow</span>:
+    @workflow.run
+    <span class="hl-key">async def</span> run(self, email: str, seconds: int) -> str:
+        <span class="hl-key">await</span> workflow.execute_child_workflow(CalendarWorkflow.run, email, id=<span class="hl-str">"reminder-1-cal"</span>)
+        <span class="hl-key">await</span> workflow.sleep(seconds)  <span class="hl-cmt"># 计时器保存在服务端，Worker 挂了也不丢</span>
+        <span class="hl-key">return</span> f<span class="hl-str">"Reminder! ({email})"</span></pre>
+      </div>
+    </details>
+
+    <h3 class="sub">4.2 主流可观测性（Observability / Telemetry）工具三剑客</h3>
+    <div class="grid-3">
+      <div class="card blue">
+        <h4>MLflow</h4>
+        <p>Databricks 生态开源平台，与 <strong>DSPy 原生深度集成</strong>，一行自动记录每次签名调用、输入输出、Prompt 版本与评估指标。</p>
+      </div>
+      <div class="card purple">
+        <h4>LangSmith</h4>
+        <p>LangChain / LangGraph 官方配套可观测与评测平台，支持图节点级 Trace 回放、Token/延迟分析与线上数据集标注。</p>
+      </div>
+      <div class="card green">
+        <h4>LangFuse</h4>
+        <p>框架无关的开源 LLM 工程观测平台，支持自托管部署，提供嵌套 Trace 树、Prompt 管理、成本统计与 LLM-as-Judge 评分。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Best Practices, Pitfalls & Decision Guide -->
+  <section id="s5">
+    <h2><span class="num">5</span>工程最佳实践、抽象陷阱与架构选型速查</h2>
+    <div class="core-idea">
+      <strong>一句话抓住本质：</strong>工程化 Agent 的铁律不是“堆最炫的框架”，而是<strong>从简单起步、为失败设计、用领域评测说话、并且永远保持对底层 Prompt 与 Trace 的透明掌控</strong>。
+    </div>
+
+    <div class="grid-2">
+      <div class="card green">
+        <h4>1. Keep it Simple（克制复杂度）</h4>
+        <ul>
+          <li><strong>不一定非要造 Agent：</strong>能用单次模型调用或确定性 Workflow 稳定解决的任务，就不要把控制流交给大模型乱试。</li>
+          <li><strong>严控工具数量：</strong>只在真正需要时才给工具（参考 HarnessTax 的教训）。</li>
+          <li><strong>数据充足时考虑端到端优化：</strong>用 DSPy 或微调把高成本大模型压成低成本小模型。</li>
+        </ul>
+      </div>
+      <div class="card blue">
+        <h4>2. Make Failures Observable &amp; Recoverable</h4>
+        <ul>
+          <li>全链路追踪模型调用、工具调用、状态变更与报错。</li>
+          <li>强制设置 <strong>Timeout、重试上限与执行预算（Budgets）</strong>，防止死循环烧穿账单。</li>
+          <li><strong>把错误抛回给 Agent 自愈：</strong>例如 <code>tinycal.CalendarError</code> 返回清晰错误信息，让 Agent 读懂并修正参数重试（如 Shepherd 等架构实践）。</li>
+        </ul>
+      </div>
+      <div class="card amber">
+        <h4>3. Run Custom Domain Evals（自建领域评测）</h4>
+        <ul>
+          <li>所有架构权衡（选模型、换框架、增删工具）都必须以 Eval 数据为依据，且<strong>没有 Eval 就无法做自动优化</strong>。</li>
+          <li>综合衡量<strong>准确率、成本、延迟</strong>以及边界/异常场景。</li>
+          <li><strong>核心忠告：</strong>除非你在做通用编码 Agent，否则<strong>不要盲目刷 SWE-bench 等通用榜单</strong>，必须构建贴合自己业务的 <strong>Custom Domain Eval</strong>！</li>
+        </ul>
+      </div>
+      <div class="card red">
+        <h4>4. 警惕框架抽象黑盒（Challenges &amp; Limitations）</h4>
+        <ul>
+          <li><strong>抽象越厚，离底层越远：</strong>引用 Hamel Husain 经典吐槽（<em>"Show Me The Prompt"</em>），很多框架把最终发给 LLM 的 Prompt 藏得严严实实，出 Bug 时根本不知道错在哪一层。</li>
+          <li><strong>必须养成看原始 Trace 的习惯</strong>（如 DSPy <code>inspect_history()</code> 或 LangFuse Trace）。</li>
+          <li><strong>外部依赖风险：</strong>引入重型框架意味着绑定其升级节奏与维护风险，先想清收益是否大于锁定成本。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="sub">工程架构选型速查表</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:27%">业务需求场景</th>
+          <th style="width:38%">推荐技术选型</th>
+          <th>核心理由与避坑点</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>简单单步提取 / 分类 / 摘要</strong></td>
+          <td>直接调原生 SDK（OpenAI / Anthropic API）+ Structured Outputs</td>
+          <td>零框架开销、最易调试，别为简单任务套重型框架</td>
+        </tr>
+        <tr>
+          <td><strong>有标注数据、需压成本提准确率</strong></td>
+          <td><strong>DSPy</strong>（Signature + Module + <code>GEPA</code> 优化器）</td>
+          <td>把小模型优化到追平大模型，避免陷入无休止手工调 Prompt</td>
+        </tr>
+        <tr>
+          <td><strong>超长文档 / 海量日志检索分析</strong></td>
+          <td><strong><code>dspy.RLM</code></strong>（递归语言模型 + REPL 变量空间）</td>
+          <td>避免把全文硬塞上下文引发 Context Rot 与天价 Token 账单</td>
+        </tr>
+        <tr>
+          <td><strong>多分支审批流 / 状态需可视化</strong></td>
+          <td><strong>LangGraph</strong>（StateGraph + Conditional Edges）</td>
+          <td>显式状态机易审计、易插人工确认节点；节点内可套 DSPy</td>
+        </tr>
+        <tr>
+          <td><strong>通用编码 / 桌面自主 Agent</strong></td>
+          <td>参考 <strong>Pi / OpenHands / mini-SWE-agent</strong> 设计极简 Harness</td>
+          <td>警惕 <strong>HarnessTax</strong>（工具与 Prompt 精简，加死循环熔断）</td>
+        </tr>
+        <tr class="highlight-row">
+          <td><strong>长周期 / 高可靠生产任务</strong></td>
+          <td><strong>Temporal</strong> + <strong>MLflow / LangSmith / LangFuse</strong></td>
+          <td>崩溃不重跑已完成 LLM、自动退避重试、全链路 Trace 排障</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway green">
+      <strong>🧭 30 秒复习口诀（紧扣全课主线）：</strong>
+      <strong>工程化三支柱</strong>（Data + System + Eval 持续循环）→
+      <strong>自主性光谱</strong>（单模型 → 程序控流 Workflow → 模型控流 Agent）→
+      <strong>工作流双雄</strong>（<strong>DSPy</strong> 靠 Signature/Module/GEPA 自动编译提分，<strong>LangGraph</strong> 靠 State/Node/Conditional Edge 显式建图）→
+      <strong>壳子权衡</strong>（mini-SWE/OpenHands/Pi/OpenClaw 各有取舍，严防 5 倍 <strong>HarnessTax</strong>）→
+      <strong>生产兜底</strong>（<strong>Temporal</strong> 分离确定性 Workflow 与易错 Activity 实现断点续跑，配观测 Trace + 自建领域 Eval，永远看清底层 Prompt）。
+    </div>
+
+    <details class="deep-dive">
+      <summary>📚 展开延伸阅读：本讲核心论文、随堂代码仓库与官方资源直达</summary>
+      <div class="deep-body">
+        <ul style="padding-left:18px; line-height:1.9;">
+          <li><strong>本讲官方资源</strong>：<a href="https://web.stanford.edu/class/cs329z/slides/lecture05.pdf" target="_blank">Lecture 5 Slides (132 页)</a> · <a href="https://github.com/cs329z/lecture5-frameworks" target="_blank">随堂代码仓库（含 lecture5.ipynb 与 tinycal）</a> · <a href="https://www.youtube.com/watch?v=q0Q-Hy8TTps" target="_blank">YouTube 课程录像</a></li>
+          <li><strong>工作流框架</strong>：<a href="https://arxiv.org/abs/2310.03714" target="_blank">DSPy: Compiling Declarative LM Calls (Khattab+ ICLR 2024)</a> · <a href="https://docs.langchain.com/oss/python/langgraph/overview" target="_blank">LangGraph 官方文档</a> · <a href="https://arxiv.org/abs/2210.03629" target="_blank">ReAct (Yao+ 2023)</a></li>
+          <li><strong>Agent Harness 研究</strong>：<a href="https://arena.ai/blog/coding-agents-harness-tax" target="_blank">HarnessTax: How Much Does the Harness Matter? (Arena AI 2026)</a> · <a href="https://arxiv.org/abs/2603.28052" target="_blank">Meta-Harness (Stanford IRIS Lab 2026)</a></li>
+          <li><strong>编排、观测与反思</strong>：<a href="https://temporal.io/" target="_blank">Temporal 持久化执行引擎</a> · <a href="https://metr.org/time-horizons/" target="_blank">METR Time Horizons</a> · <a href="https://langfuse.com/" target="_blank">LangFuse</a> · <a href="https://hamel.dev/blog/posts/prompt/" target="_blank">Hamel Husain: Prompt Abstraction Critique</a></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <footer class="disclaimer">
+    <strong>声明：</strong>个人学习整理的非官方精要笔记，基于公开课程
+    <a href="https://cs329z.stanford.edu/" target="_blank">Stanford CS329Z: Engineering AI Agents (Fall 2026)</a>
+    Lecture 5（Michael Ryan 主讲）视频、官方讲义及随堂代码仓库归纳重绘，仅用于学习与技术交流。
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    const btn = document.getElementById('toggleAll');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      const items = document.querySelectorAll('details.deep-dive');
+      const shouldOpen = Array.from(items).some(d => !d.open);
+      items.forEach(d => { d.open = shouldOpen; });
+      btn.textContent = shouldOpen ? '收起全部细节' : '展开全部细节';
+    });
+  })();
+</script>
+</body>
+</html>
