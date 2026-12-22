@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stanford CS329Z Lecture 6 — AI Agent 设计模式与脚手架：ReAct、CodeAct、上下文工程与 Pi</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --accent: #8c1515; /* Stanford Cardinal */
+      --accent-soft: #fef2f2;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      padding: 0 16px 72px;
+    }
+
+    /* Sticky TOC */
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      margin: 0 -16px 24px;
+      padding: 10px 16px;
+    }
+
+    .toc-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toc-brand {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .toc-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .toc-links a {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 9px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc-links a:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .toggle-all-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .toggle-all-btn:hover { background: #fee2e2; }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .badge.gray { background: #f1f5f9; color: var(--muted); }
+
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .subtitle { font-size: 13.8px; color: var(--muted); margin-bottom: 12px; }
+    .meta { font-size: 12.5px; color: var(--subtle); }
+    .meta a { color: var(--blue); text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      scroll-margin-top: 60px;
+    }
+
+    h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    h2 .num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .core-idea {
+      background: #f8fafc;
+      border-left: 3.5px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13.5px;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+    .core-idea strong { color: var(--accent); }
+
+    h3.sub {
+      font-size: 14.5px; font-weight: 700; margin: 22px 0 10px; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    h3.sub::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 15px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    p.body-text {
+      font-size: 13.5px;
+      color: #334155;
+      margin-bottom: 12px;
+    }
+
+    .diagram-box {
+      background: #fcfcfd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 14px 12px;
+      margin: 14px 0 18px;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      text-align: center;
+      font-size: 12px;
+      color: var(--subtle);
+      margin-top: 10px;
+    }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: inherit; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 15px 17px;
+      background: #fafbfc;
+    }
+    .card.red { border-top: 3px solid var(--accent); background: #fffafa; }
+    .card.blue { border-top: 3px solid var(--blue); background: #f8fbff; }
+    .card.green { border-top: 3px solid var(--green); background: #f7fefb; }
+    .card.amber { border-top: 3px solid var(--amber); background: #fffdf7; }
+    .card.purple { border-top: 3px solid var(--purple); background: #fbf9ff; }
+
+    .card h4 { font-size: 13.8px; font-weight: 700; margin-bottom: 7px; color: var(--text); }
+    .card p, .card ul { font-size: 12.8px; color: var(--muted); }
+    .card ul { padding-left: 17px; }
+    .card li { margin-bottom: 6px; }
+
+    .takeaway {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      padding: 11px 15px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #78350f;
+      margin-top: 16px;
+    }
+    .takeaway.green {
+      background: var(--green-soft);
+      border-left-color: var(--green);
+      color: #065f46;
+    }
+    .takeaway.blue {
+      background: var(--blue-soft);
+      border-left-color: var(--blue);
+      color: #1e3a8a;
+    }
+    .takeaway.red {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+      color: #7f1d1d;
+    }
+
+    details.deep-dive {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    details.deep-dive summary {
+      padding: 10px 15px;
+      font-size: 12.8px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    details.deep-dive summary::-webkit-details-marker { display: none; }
+    details.deep-dive summary::after {
+      content: "展开 ▾";
+      font-size: 11.5px;
+      color: var(--blue);
+      font-weight: 600;
+    }
+    details.deep-dive[open] summary {
+      background: #f1f5f9;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+    details.deep-dive[open] summary::after { content: "收起 ▴"; }
+    .deep-body {
+      padding: 14px 16px;
+      background: #ffffff;
+      font-size: 12.8px;
+      color: #334155;
+    }
+
+    .stat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 12px 0 16px;
+    }
+    .stat-box {
+      flex: 1 1 180px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 15px;
+      background: #f8fafc;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.25;
+    }
+    .stat-val.green { color: var(--green); }
+    .stat-val.blue { color: var(--blue); }
+    .stat-val.amber { color: var(--amber); }
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; color: #0f172a;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; margin: 10px 0 12px; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 600; color: var(--text); }
+    tbody tr:hover { background: #f8fafc; }
+    td a { color: var(--blue); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    tr.highlight-row { background: #f0fdf4; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 7px; border-radius: 4px; background: #e2e8f0; color: #334155;
+      white-space: nowrap;
+    }
+    .tag.red { background: var(--accent-soft); color: var(--accent); }
+    .tag.blue { background: var(--blue-soft); color: var(--blue); }
+    .tag.green { background: var(--green-soft); color: var(--green); }
+    .tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .tag.amber { background: var(--amber-soft); color: #b45309; }
+
+    footer.disclaimer {
+      margin-top: 24px;
+      padding: 14px 18px;
+      font-size: 12px;
+      color: var(--subtle);
+      text-align: center;
+      border-top: 1px solid var(--border);
+      line-height: 1.7;
+    }
+    footer.disclaimer a { color: var(--blue); text-decoration: none; }
+    footer.disclaimer a:hover { text-decoration: underline; }
+
+    @media print {
+      nav.toc { display: none; }
+      body { background: #fff; padding: 0; }
+      section, header { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="toc">
+  <div class="toc-inner">
+    <span class="toc-brand">Stanford CS329Z · Lecture 6</span>
+    <div class="toc-right">
+      <div class="toc-links">
+        <a href="#map">0. 全景与前置</a>
+        <a href="#s1">1. Workflow 模式</a>
+        <a href="#s2">2. 推理与行动模式</a>
+        <a href="#s3">3. 上下文工程</a>
+        <a href="#s4">4. 案例：Pi</a>
+        <a href="#s5">5. 选型与速记</a>
+      </div>
+      <button class="toggle-all-btn" id="toggleAll" type="button">展开全部细节</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <header>
+    <div class="badge-row">
+      <span class="badge">Stanford CS329Z · Fall 2026</span>
+      <span class="badge gray">Lecture 6 · 主讲：Michael Ryan · 77 min</span>
+    </div>
+    <h1>AI Agent 设计模式与脚手架：Workflow、ReAct / CodeAct、上下文工程与 Pi</h1>
+    <p class="subtitle">
+      借用 Martin Fowler 名言：<strong>“设计模式都是半成品，你必须在自己的工程环境中补完并定制它们。”</strong><br/>
+      本讲围绕<strong>四大核心支柱</strong>系统回答“如何设计可靠的 Agent 脚手架（Scaffold）”：
+      <strong>① Workflow 五大编排模式与组合 → ② Agent 推理与行动模式（ReAct / Reflexion / CodeAct / ReWOO &amp; LLMCompiler）→ ③ 上下文工程五大策略 → ④ 极简生产脚手架 Pi 实战拆解</strong>。
+    </p>
+    <div class="meta">
+      视频：<a href="https://www.youtube.com/watch?v=JC_pLC5EX_w" target="_blank">YouTube Lecture 6</a> ·
+      讲义：<a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf" target="_blank">lecture06.pdf（86 页）</a> ·
+      课程主页：<a href="https://cs329z.stanford.edu/" target="_blank">cs329z.stanford.edu</a>
+    </div>
+  </header>
+
+  <!-- 0. 全景与前置 -->
+  <section id="map">
+    <h2><span class="num">0</span>先抓全课主线：Workflow 还是 Agent？控制流归谁管？</h2>
+    <div class="core-idea">
+      <strong>第一性原理：</strong>决定系统形态的分水岭是<strong>控制流（Control Flow）归属</strong>——结构清晰、可重复的任务用<strong>代码控流的 Workflow</strong>（可预测、易调试）；下一步取决于环境观测的探索型任务才用<strong>LLM 控流的 Agent</strong>。真实生产系统往往是二者的混合体。
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 245" width="900" height="245">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+          </marker>
+          <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#8c1515"/>
+          </marker>
+        </defs>
+
+        <!-- Top decision bar -->
+        <rect x="12" y="10" width="876" height="58" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+        <text x="26" y="34" font-size="12" font-weight="700" fill="#8c1515">控制流光谱</text>
+        <text x="26" y="53" font-size="10.2" fill="#64748b">先定边界再选模式</text>
+
+        <rect x="175" y="19" width="210" height="40" rx="7" fill="#eff6ff" stroke="#3b82f6"/>
+        <text x="280" y="36" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1e3a8a">Workflow（程序控流）</text>
+        <text x="280" y="51" text-anchor="middle" font-size="9.5" fill="#1d4ed8">固定分支/循环 · 高可复现 · 易排障</text>
+
+        <line x1="385" y1="39" x2="438" y2="39" stroke="#8c1515" stroke-width="1.6" marker-end="url(#arrR)"/>
+        <text x="411" y="32" text-anchor="middle" font-size="9.2" fill="#8c1515">混合</text>
+
+        <rect x="444" y="19" width="215" height="40" rx="7" fill="#fef2f2" stroke="#8c1515"/>
+        <text x="551" y="36" text-anchor="middle" font-size="11.2" font-weight="700" fill="#8c1515">Agent（LLM 控流）</text>
+        <text x="551" y="51" text-anchor="middle" font-size="9.5" fill="#991b1b">依观测动态决策 · 强适应 · 需护栏</text>
+
+        <line x1="659" y1="39" x2="690" y2="39" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <rect x="696" y="19" width="180" height="40" rx="7" fill="#ecfdf5" stroke="#059669"/>
+        <text x="786" y="36" text-anchor="middle" font-size="11.2" font-weight="700" fill="#065f46">生产脚手架（Harness）</text>
+        <text x="786" y="51" text-anchor="middle" font-size="9.5" fill="#047857">工具 + 循环 + 上下文 + 安全</text>
+
+        <!-- Four pillars of Lecture 6 -->
+        <text x="14" y="92" font-size="11.5" font-weight="700" fill="#475569">本讲四大知识模块（从编排 → 决策 → 上下文 → 生产落地）</text>
+
+        <rect x="12" y="104" width="208" height="126" rx="10" fill="#f8fbff" stroke="#3b82f6" stroke-width="1.4"/>
+        <text x="116" y="126" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">① Workflow 模式</text>
+        <text x="116" y="146" text-anchor="middle" font-size="10.2" fill="#334155">Anthropic 5 大原语</text>
+        <text x="116" y="164" text-anchor="middle" font-size="9.8" fill="#64748b">Chaining / Routing / Parallel</text>
+        <text x="116" y="180" text-anchor="middle" font-size="9.8" fill="#64748b">Orchestrator / Eval-Opt</text>
+        <rect x="26" y="194" width="180" height="24" rx="5" fill="#dbeafe"/>
+        <text x="116" y="210" text-anchor="middle" font-size="9.8" font-weight="600" fill="#1e40af">组合案例：STORM &amp; Archon</text>
+
+        <line x1="220" y1="167" x2="238" y2="167" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <rect x="242" y="104" width="212" height="126" rx="10" fill="#fffafa" stroke="#8c1515" stroke-width="1.4"/>
+        <text x="348" y="126" text-anchor="middle" font-size="12.5" font-weight="700" fill="#8c1515">② 推理与行动模式</text>
+        <text x="348" y="146" text-anchor="middle" font-size="10.2" fill="#334155">如何思考、纠错与执行</text>
+        <text x="348" y="164" text-anchor="middle" font-size="9.8" fill="#64748b">ReAct · Reflexion &amp; CRITIC</text>
+        <text x="348" y="180" text-anchor="middle" font-size="9.8" fill="#64748b">CodeAct · ReWOO/LLMCompiler</text>
+        <rect x="256" y="194" width="184" height="24" rx="5" fill="#fee2e2"/>
+        <text x="348" y="210" text-anchor="middle" font-size="9.8" font-weight="600" fill="#991b1b">外部反馈 + 代码行动 + 并行规划</text>
+
+        <line x1="454" y1="167" x2="472" y2="167" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <rect x="476" y="104" width="210" height="126" rx="10" fill="#f7fefb" stroke="#059669" stroke-width="1.4"/>
+        <text x="581" y="126" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">③ 上下文工程</text>
+        <text x="581" y="146" text-anchor="middle" font-size="10.2" fill="#334155">聚焦任务 + 保持连续性</text>
+        <text x="581" y="164" text-anchor="middle" font-size="9.8" fill="#64748b">Event Log · Memory Offload</text>
+        <text x="581" y="180" text-anchor="middle" font-size="9.8" fill="#64748b">Compaction · Masking · Isolation</text>
+        <rect x="490" y="194" width="182" height="24" rx="5" fill="#d1fae5"/>
+        <text x="581" y="210" text-anchor="middle" font-size="9.8" font-weight="600" fill="#065f46">批处理保 KV-Cache · Skills 披露</text>
+
+        <line x1="686" y1="167" x2="704" y2="167" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <rect x="708" y="104" width="180" height="126" rx="10" fill="#fbf9ff" stroke="#7c3aed" stroke-width="1.4"/>
+        <text x="798" y="126" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5b21b6">④ 案例：Pi Harness</text>
+        <text x="798" y="146" text-anchor="middle" font-size="10.2" fill="#334155">极简主义生产取舍</text>
+        <text x="798" y="164" text-anchor="middle" font-size="9.8" fill="#64748b">4 工具 · 树状上下文</text>
+        <text x="798" y="180" text-anchor="middle" font-size="9.8" fill="#64748b">Event Log + Skills + 压缩</text>
+        <rect x="720" y="194" width="156" height="24" rx="5" fill="#ede9fe"/>
+        <text x="798" y="210" text-anchor="middle" font-size="9.8" font-weight="600" fill="#5b21b6">内核极简 · 安全需外部沙箱</text>
+      </svg>
+      <div class="diagram-caption">图 0：CS329Z Lecture 6 全课结构图——先分清 Workflow 与 Agent，再掌握三类设计模式并落到 Pi 脚手架</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:16%;">对比维度</th>
+          <th style="width:42%;">Workflow（工作流 / 复合 AI 系统）</th>
+          <th style="width:42%;">Agent（智能体）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>控制流归属</strong></td>
+          <td><strong>程序代码（Code）</strong>——分支、路由、循环全部写死</td>
+          <td><strong>LLM 模型</strong>——根据每步观测动态决定下一步</td>
+        </tr>
+        <tr>
+          <td><strong>核心优势</strong></td>
+          <td>高可预测性、易复现、易调试、成本可控</td>
+          <td>高适应性、能应对开放式与不可预见的子步骤</td>
+        </tr>
+        <tr>
+          <td><strong>典型示例</strong></td>
+          <td>客服工单分类 → 检索政策 → 起草自动回复</td>
+          <td>调用工具自主排查日志、定位问题并解决客服工单</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 1. Workflow 设计模式 -->
+  <section id="s1">
+    <h2><span class="num">1</span>Workflow 设计模式：Anthropic 五大原语与系统组合</h2>
+    <div class="core-idea">
+      <strong>核心洞见：</strong>所有复杂工作流都可拆解为 <strong>Anthropic 提出的 5 种基础原语</strong>；真实系统不是单选其一，而是把它们<strong>嵌套组合</strong>（如 STORM），甚至用搜索算法自动发现最优组合（如 Archon）。
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:20%;">模式</th>
+          <th style="width:36%;">核心机制</th>
+          <th style="width:24%;">关键权衡 / 前提</th>
+          <th style="width:20%;">适用场景</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Prompt Chaining</strong><br/><span class="tag blue">提示词链</span></td>
+          <td>将大任务按固定顺序拆成多个小步骤，上一步输出喂给下一步（中间可加代码校验门控）</td>
+          <td><strong>用延迟换准确率</strong>（步骤串行增加耗时，但每步聚焦更准）</td>
+          <td>大纲→正文→润色等可清晰分阶段的任务</td>
+        </tr>
+        <tr>
+          <td><strong>2. Routing</strong><br/><span class="tag blue">路由分发</span></td>
+          <td>先用分类器/小模型识别输入类型，再分发到专用的 Prompt 或不同尺寸模型</td>
+          <td>既可做专业化分流，也能<strong>用弱模型处理简单请求省钱省时</strong></td>
+          <td>多类型客服工单、按难度分级路由模型</td>
+        </tr>
+        <tr>
+          <td><strong>3. Parallelization</strong><br/><span class="tag green">并行化</span></td>
+          <td>两种变体：① <strong>Sectioning</strong>（拆成独立子任务同时跑，如安全审核+业务回答）；② <strong>Voting</strong>（同一输入跑多次再聚合投票）</td>
+          <td>提升吞吐或通过推理时扩展（Inference-time scaling）提准确率</td>
+          <td>护栏并发检查、多视角评审、代码多样本投票</td>
+        </tr>
+        <tr>
+          <td><strong>4. Orchestrator-Workers</strong><br/><span class="tag purple">编排者-执行者</span></td>
+          <td>由中心 LLM <strong>动态拆解</strong>子任务并派发给多个 Worker LLM，最后由合成器汇总</td>
+          <td>与 Parallelization 的区别：子任务的<strong>数量和内容无法预先写死</strong></td>
+          <td>多文件代码修改、跨来源深度信息检索</td>
+        </tr>
+        <tr>
+          <td><strong>5. Evaluator-Optimizer</strong><br/><span class="tag amber">评估-优化循环</span></td>
+          <td>Generator 生成结果 → Evaluator 给出反馈 → 迭代修改直到达标</td>
+          <td><strong>两个硬前提</strong>：① 反馈标准清晰可表达；② 评估模型真能发现问题且生成器能据此改进</td>
+          <td>文学翻译打磨、复杂检索查询多轮精炼</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 class="sub">真实系统如何组合原语？两个标杆案例</h3>
+    <div class="grid-2">
+      <div class="card blue">
+        <h4>案例 A：STORM（Stanford，NAACL 2024）</h4>
+        <p style="margin-bottom:8px;">目标：给定主题自动撰写维基百科级长文。它把 4 种原语无缝嵌套：</p>
+        <ul>
+          <li><strong>Prompt Chaining</strong>：主题 → 调研相关文章 → 直接生成初版大纲 <code>O_D</code>。</li>
+          <li><strong>Orchestrator-Workers（近并行化）</strong>：自动识别多个专家视角 <code>P</code>，为每个视角派发独立采访流。</li>
+          <li><strong>近似 Evaluator-Optimizer</strong>：每个视角内由「维基作者」与「检索专家」多轮问答（拆查询→搜索筛选→综合回答），不断补全知识盲区。</li>
+          <li><strong>Parallelization 汇总</strong>：汇集所有视角对话 <code>{C_0…C_N}</code> 与初版大纲，精炼出最终大纲与引用。</li>
+        </ul>
+      </div>
+      <div class="card purple">
+        <h4>案例 B：Archon（推理时架构自动搜索）</h4>
+        <p style="margin-bottom:8px;">既然模式组合空间巨大，能否自动搜索最优工作流？</p>
+        <ul>
+          <li>把推理时技术抽象为 <strong>7 种标准模块</strong>：<code>Generator</code>、<code>Fuser</code>、<code>Critic</code>、<code>Ranker</code>、<code>Verifier</code>、<code>Unit Test Generator / Evaluator</code>。</li>
+          <li>在多模型、多阶段搜索空间中，按评测集自动组合出超越单模型的复合架构。</li>
+          <li><strong>启示</strong>：工作流设计本质上是“推理时计算分配”的架构优化问题。</li>
+        </ul>
+      </div>
+    </div>
+
+    <details class="deep-dive">
+      <summary>🔍 展开查看 Archon 7 种推理时原语与调用成本表（Slide 27）</summary>
+      <div class="deep-body">
+        <table>
+          <thead>
+            <tr>
+              <th>原语</th>
+              <th>作用</th>
+              <th>调用成本</th>
+              <th>适用领域</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Generator</code></td><td>根据指令生成候选回答</td><td>1 call / 候选</td><td>全领域</td></tr>
+            <tr><td><code>Fuser</code></td><td>将多个候选回答融合为一个更优回答</td><td>1 call / 输出</td><td>全领域</td></tr>
+            <tr><td><code>Critic</code></td><td>分析每个候选回答的优缺点</td><td>1 call</td><td>全领域</td></tr>
+            <tr><td><code>Ranker</code></td><td>对候选回答排序并返回 Top-K</td><td>1 call</td><td>全领域</td></tr>
+            <tr><td><code>Verifier</code></td><td>验证推理过程并筛选通过的候选</td><td>2 calls / 候选</td><td>推理任务</td></tr>
+            <tr><td><code>Unit Test Generator</code></td><td>根据指令自动生成单元测试用例</td><td>1 call</td><td>推理/代码</td></tr>
+            <tr><td><code>Unit Test Evaluator</code></td><td>用生成的单测对候选回答打分</td><td>1 call / 候选</td><td>推理/代码</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- 2. Agent 推理与行动模式 -->
+  <section id="s2">
+    <h2><span class="num">2</span>Agent 推理与行动模式：从 ReAct 到 CodeAct 与规划编译</h2>
+    <div class="core-idea">
+      <strong>演进逻辑：</strong>有了工具后，必须设计 LLM <strong>“如何思考、如何纠错、以何种形态行动、如何减少无谓串行”</strong>。本节按历史演进与工程价值串起 4 大模式，并给出关键避坑数据。
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 185" width="900" height="185">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#8c1515"/>
+          </marker>
+        </defs>
+
+        <!-- Step 1 -->
+        <rect x="10" y="16" width="198" height="152" rx="10" fill="#fffafa" stroke="#8c1515" stroke-width="1.4"/>
+        <text x="109" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#8c1515">① ReAct (2023)</text>
+        <text x="109" y="57" text-anchor="middle" font-size="10.2" font-weight="600" fill="#0f172a">先思考再行动</text>
+        <text x="109" y="79" text-anchor="middle" font-size="9.6" fill="#475569">Thought → Action</text>
+        <text x="109" y="95" text-anchor="middle" font-size="9.6" fill="#475569">→ Observation 循环</text>
+        <rect x="22" y="112" width="174" height="44" rx="6" fill="#fee2e2"/>
+        <text x="109" y="130" text-anchor="middle" font-size="9.3" font-weight="600" fill="#991b1b">现代演进：已普遍通过</text>
+        <text x="109" y="145" text-anchor="middle" font-size="9.3" font-weight="600" fill="#991b1b">Post-training 内化进模型</text>
+
+        <line x1="208" y1="92" x2="232" y2="92" stroke="#8c1515" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+        <!-- Step 2 -->
+        <rect x="236" y="16" width="206" height="152" rx="10" fill="#fffdf7" stroke="#d97706" stroke-width="1.4"/>
+        <text x="339" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">② Reflexion &amp; CRITIC</text>
+        <text x="339" y="57" text-anchor="middle" font-size="10.2" font-weight="600" fill="#0f172a">靠外部反馈做反思</text>
+        <text x="339" y="79" text-anchor="middle" font-size="9.6" fill="#475569">把评测/单测失败反思</text>
+        <text x="339" y="95" text-anchor="middle" font-size="9.6" fill="#475569">写入情景记忆供下轮复用</text>
+        <rect x="248" y="112" width="182" height="44" rx="6" fill="#fef3c7"/>
+        <text x="339" y="130" text-anchor="middle" font-size="9.3" font-weight="600" fill="#92400e">避坑：无外部反馈的纯自省</text>
+        <text x="339" y="145" text-anchor="middle" font-size="9.3" font-weight="600" fill="#92400e">反而掉点！推理模型已内化</text>
+
+        <line x1="442" y1="92" x2="466" y2="92" stroke="#8c1515" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+        <!-- Step 3 -->
+        <rect x="470" y="16" width="198" height="152" rx="10" fill="#f7fefb" stroke="#059669" stroke-width="1.4"/>
+        <text x="569" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">③ CodeAct (2024)</text>
+        <text x="569" y="57" text-anchor="middle" font-size="10.2" font-weight="600" fill="#0f172a">代码即行动载体</text>
+        <text x="569" y="79" text-anchor="middle" font-size="9.6" fill="#475569">用 Python 调工具函数</text>
+        <text x="569" y="95" text-anchor="middle" font-size="9.6" fill="#475569">自带循环/分支/变量/库</text>
+        <rect x="482" y="112" width="174" height="44" rx="6" fill="#d1fae5"/>
+        <text x="569" y="130" text-anchor="middle" font-size="9.3" font-weight="600" fill="#065f46">GPT-4 成功率 ~53%→~74%</text>
+        <text x="569" y="145" text-anchor="middle" font-size="9.3" font-weight="600" fill="#065f46">交互轮数 ~7.6→~5.5 轮</text>
+
+        <line x1="668" y1="92" x2="692" y2="92" stroke="#8c1515" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+        <!-- Step 4 -->
+        <rect x="696" y="16" width="194" height="152" rx="10" fill="#f8fbff" stroke="#2563eb" stroke-width="1.4"/>
+        <text x="793" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">④ Plan-then-Execute</text>
+        <text x="793" y="57" text-anchor="middle" font-size="10.2" font-weight="600" fill="#0f172a">ReWOO / LLMCompiler</text>
+        <text x="793" y="79" text-anchor="middle" font-size="9.6" fill="#475569">先规划任务 DAG</text>
+        <text x="793" y="95" text-anchor="middle" font-size="9.6" fill="#475569">再并行执行 + 动态重规划</text>
+        <rect x="708" y="112" width="170" height="44" rx="6" fill="#dbeafe"/>
+        <text x="793" y="130" text-anchor="middle" font-size="9.3" font-weight="600" fill="#1e40af">延迟加速 1.8x · 省 Token</text>
+        <text x="793" y="145" text-anchor="middle" font-size="9.3" font-weight="600" fill="#1e40af">现代落点：Parallel Tool Calls</text>
+      </svg>
+      <div class="diagram-caption">图 2：Agent 推理与行动四大经典模式的核心洞察与现代工程落点</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card red">
+        <h4>2.1 ReAct（Yao et al., ICLR 2023）</h4>
+        <ul>
+          <li><strong>核心洞察</strong>：在采取行动前显式输出推理（<code>Thought → Action → Observation</code>），大幅减少盲目试错与幻觉。</li>
+          <li><strong>微调发现</strong>：原论文就发现仅靠 Prompt 不够，微调模型扮演 Agent 效果最好——如今已成为各大模型 Post-training 的标准工序。</li>
+          <li><strong>现状</strong>：依然是绝大多数生产 Agent（含 Pi、Claude Code 等）的默认骨架。</li>
+        </ul>
+      </div>
+
+      <div class="card amber">
+        <h4>2.2 Reflexion &amp; CRITIC：自省的真相与边界</h4>
+        <ul>
+          <li><strong>Reflexion 机制</strong>：每轮试错后，根据<strong>外部环境反馈</strong>（如单测报错）生成文本反思，存入情景记忆（Context）指导下一轮重试，跨轮准确率持续提升（关键是反思本身，而非只塞旧轨迹）。</li>
+          <li><strong>反直觉警示（DeepMind 2023）</strong>：若<strong>没有外部反馈</strong>、硬让 LLM 自我纠错，GPT-4-Turbo 反而掉点：GSM8K 从 <strong>91.5% → 88.0%</strong>，CommonSenseQA 从 <strong>84.0% → 74.5%</strong>！</li>
+          <li><strong>CRITIC（2024）</strong>：给验证器配外部工具（搜索/解释器），做成 <strong>Agentic Verifier</strong> 才能有效纠错。</li>
+          <li><strong>现代建议</strong>：新 Reasoning Models 已在思维链内自发纠错，<strong>加显式反思步骤前务必先跑 Benchmark 验证</strong>。</li>
+        </ul>
+      </div>
+
+      <div class="card green">
+        <h4>2.3 CodeAct（Wang et al., ICML 2024）</h4>
+        <ul>
+          <li><strong>核心洞察</strong>：<strong>代码（Python）才是 Agent 行动的最佳载体</strong>，而非单步 JSON Tool Call。</li>
+          <li><strong>直观对比</strong>：任务“比较 4 个国家买 CodeAct1 手机哪国最划算”——JSON 模式需串行发起多轮工具调用与手工算汇率；CodeAct 写一段 <code>for</code> 循环调用工具函数，<strong>1 轮完成全部查询、换算与比价</strong>。</li>
+          <li><strong>实测收益</strong>：在 <code>gpt-4-1106-preview</code> 等多款模型上，CodeAct 全面击败 JSON/Text：成功率从 <strong>~53% 跃升至 ~74%</strong>，平均交互轮数从 <strong>~7.6 轮降至 ~5.5 轮</strong>。</li>
+        </ul>
+      </div>
+
+      <div class="card blue">
+        <h4>2.4 Plan-then-Execute：ReWOO 与 LLMCompiler</h4>
+        <ul>
+          <li><strong>核心洞察</strong>：通过“先规划再执行”，把开放的 Agent 动作<strong>重新编译回高效的 Workflow</strong>，避免 ReAct 每步都把冗长 Observation 重送给 LLM。</li>
+          <li><strong>ReWOO（2023）</strong>：Planner 一次性输出含占位符（<code>#E1, #E2</code>）的完整计划 → Worker 调工具 → Solver 汇总。比 ReAct <strong>精度更高（Curated 0.70 vs 0.65）且 Token 省近一半（~1050 vs ~1850）</strong>。</li>
+          <li><strong>LLMCompiler（2024）</strong>：把计划升级为<strong>任务 DAG + 并行工具调用 + 动态重规划</strong>（例如同时搜索两位导演国籍），示例延迟加速 <strong>1.8x</strong>。</li>
+          <li><strong>现代落点</strong>：如今主流通过原生 <strong>Parallel Tool Calls</strong> 实现并行，显式规划仍用于复杂长任务与 Subagent 编排。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 上下文工程 -->
+  <section id="s3">
+    <h2><span class="num">3</span>Agent 上下文工程（Context Engineering）：两大铁律与五大策略</h2>
+    <div class="core-idea">
+      <strong>为什么上下文管理决定成败？</strong>大海捞针（Needle-in-a-Haystack）实验表明上下文越长注意力越退化。上下文工程受<strong>两大铁律</strong>驱动：
+      ① <strong>Focus the Context（聚焦当下）</strong>——只留当前任务所需信息，严防 Context Bloat；
+      ② <strong>Preserve Continuity（保持连续性）</strong>——留住目标/约束/进度，且在工程上尽量<strong>保住 KV-Cache 命中率</strong>。
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-val green">~50% ↓</div>
+        <div class="stat-label">Observation Masking 相对 Raw Agent 的单任务成本降幅（Slide 68）</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val blue">持平 / 更高</div>
+        <div class="stat-label">截断旧工具输出 vs. LLM 摘要的解题率表现（Qwen3-Coder 54% vs 53.5%）</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val amber">Batch Mask</div>
+        <div class="stat-label">按批次而非每轮截断，避免频繁破坏 Prefix KV-Cache</div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:21%;">策略模式</th>
+          <th style="width:15%;">LangChain 归类</th>
+          <th style="width:36%;">核心做法与代表系统</th>
+          <th style="width:28%;">工程要点与适用时机</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Persistent Event Log</strong><br/><span class="tag blue">持久化事件日志</span></td>
+          <td><span class="tag">Write / Select</span></td>
+          <td><strong>OpenHands</strong>：所有动作与观测以<strong>不可变追加日志（Append-only）</strong>保存；每次调 LLM 时从日志动态重建 Prompt。</td>
+          <td>保留完整审计轨迹、支持外部 Hook 监控，且可随时切换不同压缩视图而不丢原始历史。</td>
+        </tr>
+        <tr>
+          <td><strong>2. Memory Offloading</strong><br/><span class="tag purple">记忆卸载</span></td>
+          <td><span class="tag">Write / Select</span></td>
+          <td><strong>MemGPT</strong>：把阶段性知识、笔记或状态写入外部记忆/文件系统，腾出上下文窗口以便裁剪。</td>
+          <td>将“工作内存（Context）”与“持久存储（Disk/Memory）”解耦，适合跨会话与长程任务。</td>
+        </tr>
+        <tr>
+          <td><strong>3. Compaction</strong><br/><span class="tag amber">摘要压缩</span></td>
+          <td><span class="tag">Compress</span></td>
+          <td>让 LLM 将早期 Reasoning/Action/Observation 总结为更短的摘要（压缩本身也可以是 Agentic 的）。</td>
+          <td>适合需要保留高层语义脉络的长对话；但有额外 LLM 调用成本与细节丢失风险。</td>
+        </tr>
+        <tr class="highlight-row">
+          <td><strong>4. Observation Masking</strong><br/><span class="tag green">观测遮蔽/截断</span></td>
+          <td><span class="tag">Compress</span></td>
+          <td>不做摘要，直接<strong>隐藏或截断旧工具调用的冗长返回结果</strong>（仅留近期窗口与动作骨架）。</td>
+          <td><strong>Coding Agent 性价比之王</strong>：实现极简、无摘要开销、成本砍半；<strong>务必按批次执行以保 KV-Cache</strong>。</td>
+        </tr>
+        <tr>
+          <td><strong>5. Context Isolation</strong><br/><span class="tag red">上下文隔离</span></td>
+          <td><span class="tag">Isolate / Select</span></td>
+          <td>① <strong>Subagents</strong>：把独立子任务交给子代理，只把结论传回主上下文；② <strong>Progressive Disclosure（Skills）</strong>：初始只放目录，按需加载 Skill 指令文件。</td>
+          <td>分清 <strong>Tools vs. Skills</strong>：Tools 作用于外部环境，Skills 按需向 LLM 上下文注入领域指令与工作流。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway blue">
+      <strong>组合原则（Slide 71）：</strong>这 5 种策略<strong>完全正交兼容</strong>。真实生产系统往往叠用：例如底层用 <strong>Event Log</strong> 记录真相 → 中间先做 <strong>Memory Offloading</strong> 存盘 → 再用 <strong>Batch Observation Masking / Compaction</strong> 控长度 → 遇子任务切 <strong>Subagent / Skills</strong> 隔离。
+    </div>
+
+    <details class="deep-dive">
+      <summary>📊 展开查看 Observation Masking vs. LLM Summary 三模型实测明细（Slide 68, arXiv:2508.21433）</summary>
+      <div class="deep-body">
+        <table>
+          <thead>
+            <tr>
+              <th>测试模型</th>
+              <th>Raw Agent（无管理）</th>
+              <th>Observation Masking</th>
+              <th>LLM-Summary（Compaction）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Gemini 2.5 Flash</strong></td>
+              <td>解题率 ~33% · 成本 ~$0.41</td>
+              <td><strong>解题率 ~35.5% · 成本 ~$0.18</strong></td>
+              <td>解题率 ~36% · 成本 ~$0.24</td>
+            </tr>
+            <tr>
+              <td><strong>Gemini 2.5 Flash (Thinking)</strong></td>
+              <td>解题率 ~40.5% · 成本 ~$0.56</td>
+              <td><strong>解题率 ~36.5% · 成本 ~$0.24</strong></td>
+              <td>解题率 ~31% · 成本 ~$0.25</td>
+            </tr>
+            <tr>
+              <td><strong>Qwen3-Coder 480B</strong></td>
+              <td>解题率 ~53% · 成本 ~$1.28</td>
+              <td><strong>解题率 ~54% · 成本 ~$0.61</strong></td>
+              <td>解题率 ~53.5% · 成本 ~$0.63</td>
+            </tr>
+          </tbody>
+        </table>
+        <p style="margin-top:6px; color:#475569;">结论：在多款模型上，简单的 Observation Masking 以极低工程复杂度拿到了与 LLM 摘要持平甚至更高的解题率（尤其在 Thinking 模型上显著优于 LLM-Summary），同时把单实例成本压低约一半。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 4. Case Study: Pi -->
+  <section id="s4">
+    <h2><span class="num">4</span>生产脚手架实战拆解：Pi 极简主义设计哲学</h2>
+    <div class="core-idea">
+      <strong>为什么拿 Pi 当压轴案例？</strong>Pi 的座右铭是 <em>“Adapt Pi to your workflows, not the other way around（让脚手架适配你的工作流，而非相反）”</em>——它用最干净的设计展示了<strong>前述所有模式在真实 Coding Agent 中的精准取舍</strong>。
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:20%;">架构维度</th>
+          <th style="width:45%;">Pi 的具体设计决策</th>
+          <th style="width:35%;">背后的工程权衡</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>功能克制</strong></td>
+          <td>刻意<strong>不做</strong>：无内置 Sub-Agents、无权限弹窗、无 Plan Mode、无内置 Todo 列表、无后台 Bash</td>
+          <td>保持内核极简透明，所有花哨特性交给<strong>社区扩展（Extensions）</strong>按需拼装</td>
+        </tr>
+        <tr>
+          <td><strong>工具集设计</strong></td>
+          <td>默认只开 <strong>4 个工具</strong>：<code>read</code>、<code>bash</code>、<code>edit</code>、<code>write</code></td>
+          <td>消除 Tool Bloat（工具膨胀），其余所有操作本质上都是 <code>bash</code> 的子集</td>
+        </tr>
+        <tr>
+          <td><strong>Agent 循环</strong></td>
+          <td>标准 <strong>ReAct + JSON Tool Call</strong> 循环；上下文组织为<strong>树状结构（Tree）</strong></td>
+          <td>支持随时回到历史节点分叉探索另一条解决路径，不污染主线上下文</td>
+        </tr>
+        <tr>
+          <td><strong>上下文管理</strong></td>
+          <td>三件套组合：① <strong>Event Log → LLM 输入转换</strong>；② <strong>Skill 文件渐进式披露</strong>；③ <strong>Compaction 摘要压缩</strong></td>
+          <td>兼顾可回溯性、低初始 Prompt 负担与长会话续航</td>
+        </tr>
+        <tr>
+          <td><strong>安全模型</strong></td>
+          <td>与宿主进程同权运行，<strong>无任何确认弹窗</strong>（全程 Auto-mode，零内置防护）</td>
+          <td>换取极致流畅的自动化体验，但生产使用必须依赖外部容器/沙箱隔离</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 5. 工程选型速查与复习口诀 -->
+  <section id="s5">
+    <h2><span class="num">5</span>工程选型速查表与 30 秒复习口诀</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:28%;">遇到什么问题 / 场景</th>
+          <th style="width:32%;">优先选用的设计模式</th>
+          <th style="width:40%;">核心理由 / 避坑点</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>流程固定、要求高稳定与易复现</strong></td>
+          <td><strong>Workflow（5 大原语组合）</strong></td>
+          <td>代码控流最易调试；先从 Chaining / Routing / Parallelization 做起</td>
+        </tr>
+        <tr>
+          <td><strong>想加“自我反思”提高准确率</strong></td>
+          <td><strong>外部反馈 Reflexion / CRITIC</strong></td>
+          <td>绝不盲目加纯 Prompt 自省（可能掉点）；必须接单测/工具验证并跑 Benchmark</td>
+        </tr>
+        <tr>
+          <td><strong>多步数据处理、循环、组合工具调用</strong></td>
+          <td><strong>CodeAct（代码即行动）</strong></td>
+          <td>比 JSON Tool Call 成功率更高、交互轮数更少，天然支持控制流与库复用</td>
+        </tr>
+        <tr>
+          <td><strong>多路独立查询导致 ReAct 延迟高</strong></td>
+          <td><strong>Parallel Tool Calls / LLMCompiler</strong></td>
+          <td>一次规划并发执行，减少往返轮次与重复 Token 消耗</td>
+        </tr>
+        <tr class="highlight-row">
+          <td><strong>Coding Agent 长轨迹成本爆炸</strong></td>
+          <td><strong>Event Log + Batch Observation Masking</strong></td>
+          <td>成本直降 ~50%、效果不输 LLM 摘要；按批次截断保住 KV-Cache</td>
+        </tr>
+        <tr>
+          <td><strong>工具/领域规范太多撑爆初始 Prompt</strong></td>
+          <td><strong>Skills（渐进式披露）+ Subagents</strong></td>
+          <td>初始只露目录按需加载指令，重度探索任务隔离子代理上下文</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway green">
+      <strong>🧭 30 秒复习口诀（紧扣全课主线）：</strong>
+      <strong>先定控流</strong>（固定用 Workflow，探索用 Agent，模式皆半成品需定制）→
+      <strong>工作流五原语</strong>（链、路由、并行、编排-执行、评估-优化，真实靠嵌套如 STORM）→
+      <strong>智能体四演进</strong>（<strong>ReAct</strong> 先想再做，<strong>Reflexion/CRITIC</strong> 须靠外部反馈防纯自省掉点，<strong>CodeAct</strong> 代码做动作更准更省轮，<strong>ReWOO/LLMCompiler</strong> 先规划再并行）→
+      <strong>上下文两铁律五策略</strong>（聚焦当下 + 保持连续保 KV-Cache；事件日志、卸载记忆、摘要压缩、<strong>批处理观测截断</strong>、子代理与 Skills 渐进披露）→
+      <strong>Pi 极简范式</strong>（4 工具 + ReAct 树状上下文 + Event Log/Skills/压缩，内核克制、安全外置）。
+    </div>
+
+    <details class="deep-dive">
+      <summary>📚 展开延伸阅读：本讲核心论文与官方参考直达</summary>
+      <div class="deep-body">
+        <ul style="padding-left:18px; line-height:1.9;">
+          <li><strong>必读基础</strong>：<a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank">Anthropic: Building Effective AI Agents (2024)</a> · <a href="https://www.langchain.com/blog/context-engineering-for-agents" target="_blank">LangChain: Context Engineering for Agents (2025)</a> · <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank">Anthropic: Effective Context Engineering</a></li>
+          <li><strong>Workflow 组合与搜索</strong>：<a href="https://arxiv.org/abs/2402.14207" target="_blank">STORM (Shao et al., NAACL 2024)</a> · <a href="https://arxiv.org/abs/2409.15254" target="_blank">Archon: Architecture Search for Inference-Time Techniques (2024)</a></li>
+          <li><strong>推理与行动模式</strong>：<a href="https://arxiv.org/abs/2210.03629" target="_blank">ReAct (Yao et al., ICLR 2023)</a> · <a href="https://arxiv.org/abs/2303.11366" target="_blank">Reflexion (Shinn et al., 2023)</a> · <a href="https://arxiv.org/abs/2310.01798" target="_blank">LLMs Cannot Self-Correct Reasoning Yet (Huang et al., 2023)</a> · <a href="https://arxiv.org/abs/2402.01030" target="_blank">CodeAct (Wang et al., ICML 2024)</a> · <a href="https://arxiv.org/abs/2305.18323" target="_blank">ReWOO (2023)</a> · <a href="https://arxiv.org/abs/2312.04511" target="_blank">LLMCompiler (ICML 2024)</a></li>
+          <li><strong>上下文管理与 Pi</strong>：<a href="https://arxiv.org/abs/2407.16741" target="_blank">OpenHands Event Log</a> · <a href="https://arxiv.org/abs/2310.08560" target="_blank">MemGPT</a> · <a href="https://arxiv.org/abs/2508.21433" target="_blank">Observation Masking vs. LLM Summary (2025)</a> · <a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills" target="_blank">Anthropic: Agent Skills Progressive Disclosure</a> · <a href="https://pi.dev/docs/latest/cli" target="_blank">Pi Harness Docs</a></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <footer class="disclaimer">
+    <strong>声明：</strong>个人学习整理的非官方精要笔记，基于公开课程
+    <a href="https://cs329z.stanford.edu/" target="_blank">Stanford CS329Z: Engineering AI Agents (Fall 2026)</a>
+    Lecture 6（Michael Ryan 主讲）视频及官方讲义归纳重绘，仅用于学习与复习参考。
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    const btn = document.getElementById('toggleAll');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      const items = document.querySelectorAll('details.deep-dive');
+      const shouldOpen = Array.from(items).some(d => !d.open);
+      items.forEach(d => { d.open = shouldOpen; });
+      btn.textContent = shouldOpen ? '收起全部细节' : '展开全部细节';
+    });
+  })();
+</script>
+</body>
+</html>
