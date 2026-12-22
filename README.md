@@ -11,8 +11,9 @@ hello-agents-notes/
 │  ├─ 第一部分/                   # 第 1–3 章：智能体基础、发展史、LLM 基础
 │  ├─ 第二部分/                   # 第 4–7 章：经典范式、低代码平台、框架实践与自建框架
 │  └─ ai_practicePlan/            # 15 天手写 Agent 实战计划（Day 1–3 已完成）
-├─ stanford-cs329z-notes/         # Stanford CS329Z 课程精要笔记
-│  └─ lecture01-notes.html        # Lecture 1 交互式 HTML 精要笔记
+├─ stanford-cs329z-notes/         # Stanford CS329Z 课程精要笔记（Lecture 1–6）
+│  ├─ README.md                   # CS329Z 课程笔记目录索引
+│  └─ lecture01–06-notes.html     # 各讲独立交互式 HTML 精要笔记
 └─ README.md                      # 仓库总览（本文件）
 ```
 
@@ -22,7 +23,7 @@ hello-agents-notes/
 | --- | --- | --- | --- | --- |
 | **Hello-Agents 教程笔记** | Datawhale《从零开始构建智能体》 | 章节习题答案、XMind 复习脑图、Python 代码实验 | 第一部分（1–3 章）、第二部分（4–7 章） | [hello-agents/README.md](./hello-agents/README.md) |
 | **15 天手写 Agent 实战** | 零框架手写核心模块练习 | 计划表、流程图、术语表、可运行 Python Demo、测试集 | Day 1–3（Minimal Agent / LLM Client / Rule Router） | [ai-agent-15-day-learning-plan.md](./hello-agents/ai_practicePlan/ai-agent-15-day-learning-plan.md) |
-| **Stanford CS329Z 笔记** | Stanford CS329Z: AI Agents 课程 | 独立交互式 HTML 精要笔记 | Lecture 1 | [lecture01-notes.html](./stanford-cs329z-notes/lecture01-notes.html) |
+| **Stanford CS329Z 笔记** | Stanford CS329Z: Engineering AI Agents | 独立交互式 HTML 精要笔记 | Lecture 1–6 | [stanford-cs329z-notes/README.md](./stanford-cs329z-notes/README.md) |
 
 ## 快速运行代码示例
 
@@ -39,7 +40,7 @@ python .\hello-agents\ai_practicePlan\day2\examples\json_output_demo.py --mock
 python .\hello-agents\ai_practicePlan\day3\02_routing\rule_router.py
 ```
 
-> 浏览 Stanford CS329Z 笔记：直接在浏览器中打开 [`stanford-cs329z-notes/lecture01-notes.html`](./stanford-cs329z-notes/lecture01-notes.html)。
+> 浏览 Stanford CS329Z 笔记：查看 [`stanford-cs329z-notes/README.md`](./stanford-cs329z-notes/README.md) 索引，或直接在浏览器中打开对应 `lectureXX-notes.html`。
 
 ## 后续规划与目录约定
 
