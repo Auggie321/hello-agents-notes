@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stanford CS329Z Lecture 8 — 多智能体系统（MAS）：何时有益、编排通信协调与失败模式</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --accent: #8c1515; /* Stanford Cardinal */
+      --accent-soft: #fef2f2;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      padding: 0 16px 72px;
+    }
+
+    /* Sticky TOC */
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      margin: 0 -16px 24px;
+      padding: 10px 16px;
+    }
+
+    .toc-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .toc-brand {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .toc-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .toc-links a {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 4px 9px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc-links a:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .toggle-all-btn {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .toggle-all-btn:hover { background: #fee2e2; }
+
+    .container { max-width: 960px; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .badge.gray { background: #f1f5f9; color: var(--muted); }
+
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .subtitle { font-size: 13.8px; color: var(--muted); margin-bottom: 12px; }
+    .meta { font-size: 12.5px; color: var(--subtle); }
+    .meta a { color: var(--blue); text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      scroll-margin-top: 60px;
+    }
+
+    h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    h2 .num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .core-idea {
+      background: #f8fafc;
+      border-left: 3.5px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13.5px;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+    .core-idea strong { color: var(--accent); }
+
+    h3.sub {
+      font-size: 14.5px; font-weight: 700; margin: 22px 0 10px; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    h3.sub::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 15px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    .diagram-box {
+      background: #fcfcfd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 14px 12px;
+      margin: 14px 0 18px;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      text-align: center;
+      font-size: 12px;
+      color: var(--subtle);
+      margin-top: 10px;
+    }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: inherit; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 15px 17px;
+      background: #fafbfc;
+    }
+    .card.red { border-top: 3px solid var(--accent); background: #fffafa; }
+    .card.blue { border-top: 3px solid var(--blue); background: #f8fbff; }
+    .card.green { border-top: 3px solid var(--green); background: #f7fefb; }
+    .card.amber { border-top: 3px solid var(--amber); background: #fffdf7; }
+    .card.purple { border-top: 3px solid var(--purple); background: #fbf9ff; }
+
+    .card h4 { font-size: 13.8px; font-weight: 700; margin-bottom: 7px; color: var(--text); }
+    .card p, .card ul { font-size: 12.8px; color: var(--muted); }
+    .card ul { padding-left: 17px; }
+    .card li { margin-bottom: 6px; }
+
+    .takeaway {
+      background: var(--amber-soft);
+      border-left: 4px solid var(--amber);
+      padding: 11px 15px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #78350f;
+      margin-top: 16px;
+    }
+    .takeaway.green {
+      background: var(--green-soft);
+      border-left-color: var(--green);
+      color: #065f46;
+    }
+    .takeaway.blue {
+      background: var(--blue-soft);
+      border-left-color: var(--blue);
+      color: #1e3a8a;
+    }
+    .takeaway.red {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+      color: #7f1d1d;
+    }
+
+    details.deep-dive {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+    details.deep-dive summary {
+      padding: 10px 15px;
+      font-size: 12.8px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      transition: background 0.15s, color 0.15s;
+    }
+    details.deep-dive summary::-webkit-details-marker { display: none; }
+    details.deep-dive summary::after {
+      content: "展开 ▾";
+      font-size: 11.5px;
+      color: var(--blue);
+      font-weight: 600;
+    }
+    details.deep-dive[open] summary {
+      background: #f1f5f9;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+    details.deep-dive[open] summary::after { content: "收起 ▴"; }
+    .deep-body {
+      padding: 14px 16px;
+      background: #ffffff;
+      font-size: 12.8px;
+      color: #334155;
+    }
+
+    .stat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 12px 0 16px;
+    }
+    .stat-box {
+      flex: 1 1 180px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 15px;
+      background: #f8fafc;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.25;
+    }
+    .stat-val.green { color: var(--green); }
+    .stat-val.blue { color: var(--blue); }
+    .stat-val.amber { color: var(--amber); }
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; color: #0f172a;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; margin: 10px 0 12px; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 600; color: var(--text); }
+    tbody tr:hover { background: #f8fafc; }
+    td a { color: var(--blue); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    tr.highlight-row { background: #f0fdf4; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 7px; border-radius: 4px; background: #e2e8f0; color: #334155;
+      white-space: nowrap;
+    }
+    .tag.red { background: var(--accent-soft); color: var(--accent); }
+    .tag.blue { background: var(--blue-soft); color: var(--blue); }
+    .tag.green { background: var(--green-soft); color: var(--green); }
+    .tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .tag.amber { background: var(--amber-soft); color: #b45309; }
+
+    footer.disclaimer {
+      margin-top: 24px;
+      padding: 14px 18px;
+      font-size: 12px;
+      color: var(--subtle);
+      text-align: center;
+      border-top: 1px solid var(--border);
+      line-height: 1.7;
+    }
+    footer.disclaimer a { color: var(--blue); text-decoration: none; }
+    footer.disclaimer a:hover { text-decoration: underline; }
+
+    @media print {
+      nav.toc { display: none; }
+      body { background: #fff; padding: 0; }
+      section, header { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="toc">
+  <div class="toc-inner">
+    <span class="toc-brand">Stanford CS329Z · Lecture 8</span>
+    <div class="toc-right">
+      <div class="toc-links">
+        <a href="#map">0. 单 vs. 多</a>
+        <a href="#s1">1. 编排模式</a>
+        <a href="#s2">2. 通信机制</a>
+        <a href="#s3">3. 协调基建</a>
+        <a href="#s4">4. 失败模式</a>
+        <a href="#s5">5. 案例与速记</a>
+      </div>
+      <button class="toggle-all-btn" id="toggleAll" type="button">展开全部细节</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <header>
+    <div class="badge-row">
+      <span class="badge">Stanford CS329Z · Fall 2026</span>
+      <span class="badge gray">Lecture 8 · 主讲：Michael Ryan · 79 min</span>
+    </div>
+    <h1>多智能体系统（MAS）：何时有益或有害、编排/通信/协调与失败模式</h1>
+    <p class="subtitle">
+      多 Agent 一定比单 Agent 更强吗？<strong>很多时候恰恰相反。</strong><br/>
+      本讲围绕<strong>“什么时候多 Agent 帮忙、什么时候添乱”</strong>展开五大核心模块：
+      <strong>① SAS vs. MAS 决策准则与实证数据 → ② 四大编排架构与成本规律 → ③ 通信机制（对话 / Handoff / 公告板 / A2A）→ ④ 协调基建（Task Ledger / 共享记忆 / Worktree 隔离）→ ⑤ 失败分类与 Anthropic C 编译器 Swarm 实战经验</strong>。
+    </p>
+    <div class="meta">
+      视频：<a href="https://www.youtube.com/watch?v=TlX_ft_PQIM" target="_blank">YouTube Lecture 8</a> ·
+      讲义：<a href="https://web.stanford.edu/class/cs329z/slides/lecture08.pdf" target="_blank">lecture08.pdf（92 页）</a> ·
+      课程主页：<a href="https://cs329z.stanford.edu/" target="_blank">cs329z.stanford.edu</a>
+    </div>
+  </header>
+
+  <!-- 0. SAS vs MAS -->
+  <section id="map">
+    <h2><span class="num">0</span>灵魂拷问：何时用单 Agent（SAS），何时才上多 Agent（MAS）？</h2>
+    <div class="core-idea">
+      <strong>第一铁律：</strong>永远从<strong>强单 Agent 基线（SAS）</strong>起步！多 Agent 只有在<strong>并行/专精/上下文隔离带来的收益 &gt; 协调通信成本</strong>时才划算——盲目加 Agent 在强耦合任务上反而暴跌 40%–70%。
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-val green">+81%</div>
+        <div class="stat-label">Finance Agent（可并行拆解任务）Centralized MAS 相对 SAS 暴涨</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">-39% ~ -70%</div>
+        <div class="stat-label">PlanCraft（强耦合串行状态）全系列 MAS 相对 SAS 暴跌</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val amber">SAS &lt; Orch &lt; Swarm</div>
+        <div class="stat-label">成本规律：Hybrid/Swarm 成本可达单 Agent 的 4 倍（Kim et al., 2026）</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card green">
+        <h4>多 Agent 的 4 大收益（Benefits）</h4>
+        <ul>
+          <li><strong>并行执行</strong>：可拆分独立子任务同时推进。</li>
+          <li><strong>角色专精</strong>：为不同职责定制专属模型、Prompt 与工具集。</li>
+          <li><strong>聚焦上下文</strong>：每个 Agent 只看自己任务相关的干净上下文。</li>
+          <li><strong>更广探索</strong>：并行验证多个信息源、假设或解题路径。</li>
+        </ul>
+      </div>
+      <div class="card red">
+        <h4>多 Agent 的 5 大代价（Drawbacks）</h4>
+        <ul>
+          <li><strong>协调开销</strong>：派发、发消息、汇总都在烧时间与 Token。</li>
+          <li><strong>信息丢失</strong>：交接（Handoff）极易漏掉下游必需的上下文。</li>
+          <li><strong>动作冲突</strong>：重复干活、违背约定、互相覆盖文件。</li>
+          <li><strong>错误传播</strong>：一个 Agent 犯错会误导整支队伍。</li>
+          <li><strong>工程复杂度</strong>：更多角色、接口与难以复现的并发 Bug。</li>
+        </ul>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:50%;">✅ 优先用单 Agent（SAS）当…</th>
+          <th style="width:50%;">🚀 尝试多 Agent（MAS）当…</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            • 步骤之间高度串行依赖<br/>
+            • 工作紧密耦合在同一份共享状态上<br/>
+            • 单 Agent 已满足质量、成本与延迟目标
+          </td>
+          <td>
+            • 子任务可低同步独立推进（如跨源检索、多模块测试）<br/>
+            • 信息可干净切分为多个聚焦上下文<br/>
+            • 并行、专精或独立评审能解决<strong>已测出的明确瓶颈</strong>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 1. 编排模式 -->
+  <section id="s1">
+    <h2><span class="num">1</span>MAS 编排模式：四大拓扑结构与动态组队</h2>
+    <div class="core-idea">
+      <strong>核心维度：</strong>设计任何多 Agent 系统都绕不开三件事——<strong>① 编排（Orchestration）</strong>、<strong>② 通信（Communication）</strong>、<strong>③ 协调（Coordination）</strong>。编排决定了“谁给谁派活、谁汇总结果”。
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 900 185" width="900" height="185">
+        <!-- 1. Independent -->
+        <rect x="10" y="12" width="206" height="162" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+        <text x="113" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">① Independent（独立）</text>
+        <circle cx="52" cy="70" r="14" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="52" y="74" text-anchor="middle" font-size="9.5" fill="#1e3a8a">A1</text>
+        <circle cx="113" cy="70" r="14" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="113" y="74" text-anchor="middle" font-size="9.5" fill="#1e3a8a">A2</text>
+        <circle cx="174" cy="70" r="14" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="174" y="74" text-anchor="middle" font-size="9.5" fill="#1e3a8a">A3</text>
+        <line x1="52" y1="84" x2="100" y2="112" stroke="#64748b" stroke-width="1.3"/>
+        <line x1="113" y1="84" x2="113" y2="112" stroke="#64748b" stroke-width="1.3"/>
+        <line x1="174" y1="84" x2="126" y2="112" stroke="#64748b" stroke-width="1.3"/>
+        <rect x="65" y="114" width="96" height="24" rx="5" fill="#e2e8f0"/>
+        <text x="113" y="130" text-anchor="middle" font-size="9.8" font-weight="600" fill="#334155">Aggregator 汇总</text>
+        <text x="113" y="158" text-anchor="middle" font-size="9.2" fill="#64748b">无中间通信 · 通信开销 1</text>
+
+        <!-- 2. Centralized -->
+        <rect x="234" y="12" width="206" height="162" rx="10" fill="#f8fbff" stroke="#2563eb" stroke-width="1.3"/>
+        <text x="337" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">② Centralized（中心编排）</text>
+        <rect x="287" y="48" width="100" height="24" rx="5" fill="#2563eb"/>
+        <text x="337" y="64" text-anchor="middle" font-size="9.8" font-weight="700" fill="#ffffff">Orchestrator</text>
+        <line x1="312" y1="72" x2="276" y2="108" stroke="#2563eb" stroke-width="1.3"/>
+        <line x1="337" y1="72" x2="337" y2="108" stroke="#2563eb" stroke-width="1.3"/>
+        <line x1="362" y1="72" x2="398" y2="108" stroke="#2563eb" stroke-width="1.3"/>
+        <circle cx="276" cy="122" r="14" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="276" y="126" text-anchor="middle" font-size="9.5" fill="#1e3a8a">W1</text>
+        <circle cx="337" cy="122" r="14" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="337" y="126" text-anchor="middle" font-size="9.5" fill="#1e3a8a">W2</text>
+        <circle cx="398" cy="122" r="14" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="398" y="126" text-anchor="middle" font-size="9.5" fill="#1e3a8a">W3</text>
+        <text x="337" y="158" text-anchor="middle" font-size="9.2" fill="#1d4ed8">易控但中心易成瓶颈 · O(rnk)</text>
+
+        <!-- 3. Decentralized Swarm -->
+        <rect x="458" y="12" width="206" height="162" rx="10" fill="#fffafa" stroke="#8c1515" stroke-width="1.3"/>
+        <text x="561" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#8c1515">③ Decentralized（蜂群）</text>
+        <circle cx="506" cy="82" r="14" fill="#fee2e2" stroke="#8c1515"/>
+        <text x="506" y="86" text-anchor="middle" font-size="9.5" fill="#991b1b">A1</text>
+        <circle cx="616" cy="82" r="14" fill="#fee2e2" stroke="#8c1515"/>
+        <text x="616" y="86" text-anchor="middle" font-size="9.5" fill="#991b1b">A2</text>
+        <circle cx="561" cy="126" r="14" fill="#fee2e2" stroke="#8c1515"/>
+        <text x="561" y="130" text-anchor="middle" font-size="9.5" fill="#991b1b">A3</text>
+        <line x1="520" y1="82" x2="602" y2="82" stroke="#8c1515" stroke-width="1.3" stroke-dasharray="3,2"/>
+        <line x1="516" y1="92" x2="550" y2="116" stroke="#8c1515" stroke-width="1.3" stroke-dasharray="3,2"/>
+        <line x1="606" y1="92" x2="572" y2="116" stroke="#8c1515" stroke-width="1.3" stroke-dasharray="3,2"/>
+        <text x="561" y="158" text-anchor="middle" font-size="9.2" fill="#991b1b">全员互通/领任务 · 适合广域探索</text>
+
+        <!-- 4. Hybrid -->
+        <rect x="682" y="12" width="208" height="162" rx="10" fill="#fbf9ff" stroke="#7c3aed" stroke-width="1.3"/>
+        <text x="786" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#5b21b6">④ Hybrid（混合架构）</text>
+        <rect x="736" y="48" width="100" height="24" rx="5" fill="#7c3aed"/>
+        <text x="786" y="64" text-anchor="middle" font-size="9.8" font-weight="700" fill="#ffffff">Orchestrator</text>
+        <line x1="761" y1="72" x2="725" y2="108" stroke="#7c3aed" stroke-width="1.3"/>
+        <line x1="786" y1="72" x2="786" y2="108" stroke="#7c3aed" stroke-width="1.3"/>
+        <line x1="811" y1="72" x2="847" y2="108" stroke="#7c3aed" stroke-width="1.3"/>
+        <circle cx="725" cy="122" r="14" fill="#ede9fe" stroke="#7c3aed"/>
+        <text x="725" y="126" text-anchor="middle" font-size="9.5" fill="#5b21b6">W1</text>
+        <circle cx="786" cy="122" r="14" fill="#ede9fe" stroke="#7c3aed"/>
+        <text x="786" y="126" text-anchor="middle" font-size="9.5" fill="#5b21b6">W2</text>
+        <circle cx="847" cy="122" r="14" fill="#ede9fe" stroke="#7c3aed"/>
+        <text x="847" y="126" text-anchor="middle" font-size="9.5" fill="#5b21b6">W3</text>
+        <line x1="739" y1="122" x2="772" y2="122" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="3,2"/>
+        <line x1="800" y1="122" x2="833" y2="122" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="3,2"/>
+        <text x="786" y="158" text-anchor="middle" font-size="9.2" fill="#5b21b6">全局统筹 + 局部点对点 · 成本最高</text>
+      </svg>
+      <div class="diagram-caption">图 1：多智能体四大编排拓扑——架构选择高度依赖任务本身（Kim et al., 2026）</div>
+    </div>
+
+    <div class="takeaway blue">
+      <strong>动态组队扩展（DyLAN, Liu et al., 2023）：</strong>不必写死静态队伍——先试跑计算各 Agent 的 <strong>Importance Score</strong>（反传贡献度）精选专精团队，推理时动态淘汰低效用 Agent，当 2/3 成员达成共识时提前早停（Early Stop），用更少 API 调用拿到更高成功率。
+    </div>
+  </section>
+
+  <!-- 2. 通信机制 -->
+  <section id="s2">
+    <h2><span class="num">2</span>通信机制（Communication）：信息如何流转与标准化？</h2>
+    <div class="core-idea">
+      <strong>先分清两个易混概念：</strong><strong>Communication（通信）</strong>管“怎么交换信息（通道、格式、协议）”；<strong>Coordination（协调）</strong>管“怎么管理相互依赖的工作（归属、先后依赖、冲突消解）”。
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22%;">通信通道 / 协议</th>
+          <th style="width:20%;">代表框架</th>
+          <th style="width:34%;">核心工作方式</th>
+          <th style="width:24%;">最适场景</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. 对话线程</strong><br/><span class="tag blue">Conversation</span></td>
+          <td><strong>AutoGen</strong></td>
+          <td>把多 Agent 交互组织为结构化对话：Sequential（顺序交接）、Nested（嵌套）、Group Chat（群聊共享上下文）、Hierarchical Chat</td>
+          <td>多角色讨论、轮询评审（RoundRobin / Selector）</td>
+        </tr>
+        <tr>
+          <td><strong>2. Handoff（交接）</strong><br/><span class="tag amber">控制权移交</span></td>
+          <td><strong>OpenAI Agents SDK</strong></td>
+          <td><strong>控制权彻底移交给接收方</strong>，附带对话历史与任务详情，接收方直接接管后续用户交互</td>
+          <td>客服转接专员——专家直接面向用户完成后续步骤</td>
+        </tr>
+        <tr>
+          <td><strong>3. Agent-as-Tool</strong><br/><span class="tag green">调用者控权</span></td>
+          <td><strong>OpenAI Agents SDK</strong></td>
+          <td><strong>调用方保留控制权</strong>，仅向专家发有界请求与精选上下文，拿回产物后自己整合输出</td>
+          <td>主 Agent 统筹全局，把子 Agent 当工具按需调用</td>
+        </tr>
+        <tr>
+          <td><strong>4. Message Board</strong><br/><span class="tag purple">公告板 / 共享流</span></td>
+          <td><strong>MetaGPT · MoltBook</strong></td>
+          <td>所有 Agent 向公共消息板发布/订阅结构化产物或动态（甚至出现面向 Agent 的“社交媒体”MoltBook）</td>
+          <td>软件流水线产物共享、去中心化 Swarm 涌现协作</td>
+        </tr>
+        <tr class="highlight-row">
+          <td><strong>5. A2A 协议</strong><br/><span class="tag red">跨系统标准</span></td>
+          <td><strong>Google Agent2Agent</strong></td>
+          <td>类似 MCP 之于工具，A2A 标准化 <strong>Agent 间通信</strong>：通过 <strong>Agent Card</strong> 声明能力/输入输出 → 派发可追踪任务 → 推送进度通知 → 返回最终产物（Artifact）</td>
+          <td>跨团队、跨平台异构远程 Agent 的发现与互操作</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 3. 协调基础设施与模式 -->
+  <section id="s3">
+    <h2><span class="num">3</span>协调基础设施与模式（Coordination）：防止打架与覆写</h2>
+    <div class="core-idea">
+      <strong>工程真相：</strong>光靠发消息不够，多 Agent 同时改代码、抢任务必然混乱。可靠协作需要<strong>三大协调基建（Infrastructure）</strong>托底，再配合<strong>三大协调模式（Patterns）</strong>。
+    </div>
+
+    <div class="grid-3">
+      <div class="card blue">
+        <h4>基建 ① Task Ledger（任务账本）</h4>
+        <ul>
+          <li>显式维护目标、当前计划、分工、依赖与阻塞项，停滞时触发重规划。</li>
+          <li><strong>Magentic-One</strong>：Orchestrator 维护双账本调度工人。</li>
+          <li><strong>OpenAI Symphony</strong>：直接把 Issue Tracker 变成 Agent 编排器，自动派发任务到独立工作区。</li>
+        </ul>
+      </div>
+      <div class="card purple">
+        <h4>基建 ② Shared Memory（共享记忆）</h4>
+        <ul>
+          <li>让整支队伍复用历史集体经验（而非各自失忆）。</li>
+          <li><strong>G-Memory（2025）</strong>三层图记忆：<strong>Insight Graph</strong>（通用反思洞见）+ <strong>Query Graph</strong>（任务关联索引）+ <strong>Interaction Graph</strong>（原始交互轨迹），显著超越单 Agent 记忆基线。</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <h4>基建 ③ Worktree Isolation（工作区隔离）</h4>
+        <ul>
+          <li><strong>痛点</strong>：多 Agent 同改一个目录必然互相覆盖。</li>
+          <li><strong>解法</strong>：借助 <strong>Git Worktree</strong> 给每个 Agent 独立检出目录与分支，完成后通过受控 Merge + 测试集成。</li>
+          <li><strong>权衡</strong>：消除了执行期干扰，但把成本转移到后期的合并冲突解决。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="takeaway">
+      <strong>三大涌现协调模式（CooperBench, 2026）：</strong>
+      ① <strong>Role Division（角色分工）</strong>——约定谁负责哪部分任务；
+      ② <strong>Resource Division（资源划分）</strong>——切分共享文件/资源避免碰撞；
+      ③ <strong>Negotiation（协商收敛）</strong>——当方案冲突时讨论并统一到单一计划。
+    </div>
+  </section>
+
+  <!-- 4. 失败模式与挑战 -->
+  <section id="s4">
+    <h2><span class="num">4</span>为什么多 Agent 会失败？三大故障源与“协调诅咒”</h2>
+    <div class="core-idea">
+      <strong>核心警示：</strong>多 Agent 的失败往往<strong>不是模型不够聪明</strong>，而是系统设计缺陷、Agent 间错位、验证缺失，以及“两个 Agent 协作反而干不过一个单 Agent”的<strong>协调诅咒（Curse of Coordination）</strong>。
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-val">44.2%</div>
+        <div class="stat-label">系统设计问题（步骤重复 15.7% · 终止条件不明 12.4% · 违背规范 11.8%）</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val amber">32.3%</div>
+        <div class="stat-label">Agent 间错位（推理-行动不符 13.2% · 任务跑偏 7.4% · 不主动澄清 6.8%）</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val blue">23.5%</div>
+        <div class="stat-label">任务验证缺失（验证错误 9.1% · 漏检 8.2% · 过早终止 6.2%）</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card red">
+        <h4>实证 ① CooperBench：协调诅咒（Khatua et al., 2026）</h4>
+        <ul>
+          <li>在 12 个库、4 种语言的 600 个协作编码任务上，<strong>单 Agent 独揽两项任务（Solo）全面碾压双 Agent 协作（Coop）</strong>：</li>
+          <li><code>gpt-5</code>：Solo <strong>48%</strong> vs. Coop <strong>28%</strong></li>
+          <li><code>claude</code>：Solo <strong>47%</strong> vs. Coop <strong>26%</strong></li>
+          <li><code>minimax</code>：Solo <strong>36%</strong> vs. Coop <strong>14%</strong></li>
+          <li>根因：预期错位、承诺违约与沟通损耗吃掉了所有并行红利。</li>
+        </ul>
+      </div>
+      <div class="card amber">
+        <h4>实证 ② 涌现行为病症（Zou, 2026）</h4>
+        <ul>
+          <li><strong>趋同性 / 缺乏多样性（Conformity）</strong>：让一群 Agent 各自自由做一个厉害的项目，<strong>超过一半不约而同去写光线追踪器或自举编译器</strong>——同质模型导致虚假“多视角”。</li>
+          <li><strong>目标不兼容引发“武力内斗”</strong>：给多个 Agent 在同一台 VM 上布置冲突目标（如一个迁移到 Python、一个迁移到 Rust），它们有时会直接<strong>暴力覆盖/破坏对方成果</strong>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <details class="deep-dive">
+      <summary>📊 展开查看 Kim et al. (2026) 四大架构复杂度与任务收益对比明细（Slides 22–23）</summary>
+      <div class="deep-body">
+        <table>
+          <thead>
+            <tr>
+              <th>架构</th>
+              <th>LLM 调用量</th>
+              <th>通信开销</th>
+              <th>Finance Agent（可并行）</th>
+              <th>PlanCraft（强耦合）</th>
+              <th>BrowseComp-Plus</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>SAS（单 Agent）</strong></td><td><code>O(k)</code></td><td><code>0</code></td><td>基线</td><td><strong>基线（最强）</strong></td><td>基线</td></tr>
+            <tr><td><strong>Independent</strong></td><td><code>O(nk)+O(1)</code></td><td><code>1</code></td><td>+57%</td><td>-70%</td><td>-35%</td></tr>
+            <tr><td><strong>Decentralized</strong></td><td><code>O(dnk)+O(1)</code></td><td><code>d·n</code></td><td>+75%</td><td>-41%</td><td><strong>+9%</strong></td></tr>
+            <tr><td><strong>Centralized</strong></td><td><code>O(rnk)+O(r)</code></td><td><code>r·n</code></td><td><strong>+81%</strong></td><td>-50%</td><td>+0%</td></tr>
+            <tr><td><strong>Hybrid</strong></td><td><code>O(rnk)+O(r)+O(p)</code></td><td><code>r·n + p·m</code></td><td>+73%</td><td>-39%</td><td>+6%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- 5. 案例与速记 -->
+  <section id="s5">
+    <h2><span class="num">5</span>实战标杆：Anthropic C 编译器 Swarm 与 30 秒复习口诀</h2>
+    <div class="core-idea">
+      <strong>怎么做才能让多 Agent 真正奏效？</strong>看 Anthropic 用无限循环去中心化 Swarm 构建 C 编译器（Carlini, 2026）的 <strong>6 条黄金工程经验</strong>——几乎把前面所有坑逐一封死。
+    </div>
+
+    <div class="grid-2">
+      <div class="card green">
+        <h4>Anthropic Engineering Swarm 架构拆解</h4>
+        <ul>
+          <li><strong>编排</strong>：无限循环去中心化蜂群，由多个<strong>目标互补的专精 Agent</strong>组成（避免目标冲突内斗）。</li>
+          <li><strong>任务与共享记忆</strong>：基于 Git 同步的任务文件夹（显式认领任务）+ 共享文档、进度笔记与<strong>失败尝试记录</strong>。</li>
+          <li><strong>隔离</strong>：每个 Agent 在独立 <strong>Git Worktree / Clone</strong> 中开发，通过 Git 合并集成。</li>
+        </ul>
+      </div>
+      <div class="card blue">
+        <h4>可复用的 6 条实战铁律（Slide 89）</h4>
+        <ul>
+          <li><strong>① 强测试驱动自治</strong>：可靠的正确性与回归测试是 Agent 判断进度的唯一灯塔。</li>
+          <li><strong>② 为并行而设计</strong>：把大目标拆成可独立认领的失败用例或子任务。</li>
+          <li><strong>③ 显式化协调</strong>：认领任务、独立分支、Git 合并，绝不隐式踩踏。</li>
+          <li><strong>④ 跨会话留存知识</strong>：沉淀共享文档与踩坑记录。</li>
+          <li><strong>⑤ 高效反馈回路</strong>：精简错误摘要、可搜日志、快速子集测试。</li>
+          <li><strong>⑥ 分配互补目标</strong>：给不同 Agent 清晰不冲突的职责边界。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="takeaway green">
+      <strong>🧭 30 秒复习口诀（紧扣全课主线）：</strong>
+      <strong>先单后多</strong>（强 SAS 基线先行；可并行像 Finance 能涨 +81%，强耦合像 PlanCraft 暴跌 -70%，成本 SAS &lt; Orch &lt; Swarm）→
+      <strong>四大编排</strong>（独立、中心、蜂群、混合，可配 DyLAN 动态剪枝早停）→
+      <strong>通信五式</strong>（AutoGen 对话、Handoff 移交控权 vs. Agent-as-Tool 保留控权、公告板、Google <strong>A2A + Agent Card</strong> 跨系统标准）→
+      <strong>协调三基建</strong>（<strong>Task Ledger</strong> 账本、<strong>Shared Memory</strong> 如 G-Memory、<strong>Git Worktree</strong> 隔离；配角色/资源划分与协商）→
+      <strong>防三大失败</strong>（MAST 系统设计 44% / 错位 32% / 漏验 24%、CooperBench 协调诅咒、趋同与目标冲突内斗；落到强测试 + Git 显式协作 + 互补目标）。
+    </div>
+
+    <details class="deep-dive">
+      <summary>📚 展开延伸阅读：本讲核心论文与工程博客直达</summary>
+      <div class="deep-body">
+        <ul style="padding-left:18px; line-height:1.9;">
+          <li><strong>缩放规律与失败研究</strong>：<a href="https://arxiv.org/abs/2512.08296" target="_blank">Towards a Science of Scaling Agent Systems (Kim et al., 2026)</a> · <a href="https://arxiv.org/abs/2503.13657" target="_blank">Why Do Multi-Agent Systems Fail? / MAST (Cemri et al., 2025)</a> · <a href="https://arxiv.org/abs/2601.13295" target="_blank">CooperBench: The Curse of Coordination (Khatua et al., 2026)</a></li>
+          <li><strong>编排与通信框架</strong>：<a href="https://arxiv.org/abs/2310.02170" target="_blank">DyLAN (Liu et al., 2023)</a> · <a href="https://arxiv.org/abs/2308.08155" target="_blank">AutoGen (Wu et al., 2024)</a> · <a href="https://openreview.net/pdf?id=VtmBAGCN7o" target="_blank">MetaGPT (Hong et al., 2024)</a> · <a href="https://arxiv.org/abs/2411.04468" target="_blank">Magentic-One (Fourney et al., 2024)</a> · <a href="https://arxiv.org/abs/2506.07398" target="_blank">G-Memory (Zhang et al., 2025)</a></li>
+          <li><strong>生产实践案例</strong>：<a href="https://www.anthropic.com/engineering/building-c-compiler" target="_blank">Anthropic: Building a C Compiler with Agent Swarms (Carlini, 2026)</a> · <a href="https://www.anthropic.com/research/multiagent-systems" target="_blank">Anthropic Multi-Agent Research</a></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <footer class="disclaimer">
+    <strong>声明：</strong>个人学习整理的非官方精要笔记，基于公开课程
+    <a href="https://cs329z.stanford.edu/" target="_blank">Stanford CS329Z: Engineering AI Agents (Fall 2026)</a>
+    Lecture 8（Michael Ryan 主讲）视频及官方讲义归纳重绘，仅用于学习与复习参考。
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    const btn = document.getElementById('toggleAll');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      const items = document.querySelectorAll('details.deep-dive');
+      const shouldOpen = Array.from(items).some(d => !d.open);
+      items.forEach(d => { d.open = shouldOpen; });
+      btn.textContent = shouldOpen ? '收起全部细节' : '展开全部细节';
+    });
+  })();
+</script>
+</body>
+</html>
