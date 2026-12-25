@@ -11,7 +11,7 @@ hello-agents-notes/
 │  ├─ 第一部分/                   # 第 1–3 章：智能体基础、发展史、LLM 基础
 │  ├─ 第二部分/                   # 第 4–7 章：经典范式、低代码平台、框架实践与自建框架
 │  └─ ai_practicePlan/            # 15 天手写 Agent 实战计划（Day 1–3 已完成）
-├─ stanford-cs329z-notes/         # Stanford CS329Z 课程精要笔记（Lecture 1–8）
+├─ stanford-cs329z-notes/         # Stanford CS329Z 课程精要笔记（Lecture 1–9）
 │  ├─ lecture01-notes.html        # Lecture 1：AI Agents 导论与全景
 │  ├─ lecture02-notes.html        # Lecture 2：LLMs for Agent Builders & Context Engineering
 │  ├─ lecture03-notes.html        # Lecture 3：RAG 核心精要（BM25 到 Agentic RAG）
@@ -19,7 +19,8 @@ hello-agents-notes/
 │  ├─ lecture05-notes.html        # Lecture 5：框架与编排（DSPy、LangGraph、Harness 与 Temporal）
 │  ├─ lecture06-notes.html        # Lecture 6：设计模式与脚手架（ReAct、CodeAct、上下文工程与 Pi）
 │  ├─ lecture07-notes.html        # Lecture 7：记忆架构（记忆类型、MemGPT、巩固维护与评测挑战）
-│  └─ lecture08-notes.html        # Lecture 8：多智能体系统（何时有益、编排通信协调与失败模式）
+│  ├─ lecture08-notes.html        # Lecture 8：多智能体系统（何时有益、编排通信协调与失败模式）
+│  └─ lecture09-notes.html        # Lecture 9：优化 Agent（提示词优化 GEPA/MIPROv2 vs. 权重优化 GRPO/在线蒸馏）
 └─ README.md                      # 仓库总览（本文件）
 ```
 
@@ -29,7 +30,7 @@ hello-agents-notes/
 | --- | --- | --- | --- | --- |
 | **Hello-Agents 教程笔记** | Datawhale《从零开始构建智能体》 | 章节习题答案、XMind 复习脑图、Python 代码实验 | 第一部分（1–3 章）、第二部分（4–7 章） | [hello-agents/README.md](./hello-agents/README.md) |
 | **15 天手写 Agent 实战** | 零框架手写核心模块练习 | 计划表、流程图、术语表、可运行 Python Demo、测试集 | Day 1–3（Minimal Agent / LLM Client / Rule Router） | [ai-agent-15-day-learning-plan.md](./hello-agents/ai_practicePlan/ai-agent-15-day-learning-plan.md) |
-| **Stanford CS329Z 笔记** | Stanford CS329Z: Engineering AI Agents | 独立交互式 HTML 精要笔记 | Lecture 1–8 | [stanford-cs329z-notes/](./stanford-cs329z-notes/) |
+| **Stanford CS329Z 笔记** | Stanford CS329Z: Engineering AI Agents | 独立交互式 HTML 精要笔记 | Lecture 1–9 | [stanford-cs329z-notes/](./stanford-cs329z-notes/) |
 
 ## Stanford CS329Z 课程笔记目录
 
@@ -43,6 +44,7 @@ hello-agents-notes/
 | **Lecture 6** | AI Agent 设计模式与脚手架 | Workflow 五大原语（STORM/Archon）、ReAct/Reflexion/CodeAct/ReWOO & LLMCompiler、上下文工程（Batch Observation Masking/Skills）、Pi 案例 | [lecture06-notes.html](./stanford-cs329z-notes/lecture06-notes.html) |
 | **Lecture 7** | AI Agent 记忆架构 | CoALA 四类记忆、三大存储（文件/库/图谱）、四大架构（Voyager/AWM、MemGPT、Generative Agents、Sleep-Time/A-MEM/Mem0）、四大评测与三大开放难题 | [lecture07-notes.html](./stanford-cs329z-notes/lecture07-notes.html) |
 | **Lecture 8** | 多智能体系统（MAS） | SAS vs. MAS 决策准则、四大编排拓扑（DyLAN）、通信（Handoff/Agent-as-Tool/A2A）、协调基建（Task Ledger/G-Memory/Worktree）、MAST & CooperBench 失败模式、Anthropic C 编译器 Swarm | [lecture08-notes.html](./stanford-cs329z-notes/lecture08-notes.html) |
+| **Lecture 9** | 优化 AI Agent：提示词 vs. 权重 | 最后一公里适配、Few-shot 自举、OPRO/MIPROv2/TextGrad/GEPA、SFT/PPO vs. GRPO/在线蒸馏、DGM & Auto-Research、BetterTogether 策略选型 | [lecture09-notes.html](./stanford-cs329z-notes/lecture09-notes.html) |
 
 ## 快速运行代码示例
 
@@ -59,7 +61,7 @@ python .\hello-agents\ai_practicePlan\day2\examples\json_output_demo.py --mock
 python .\hello-agents\ai_practicePlan\day3\02_routing\rule_router.py
 ```
 
-> 浏览 Stanford CS329Z 笔记：直接在浏览器中打开 [`stanford-cs329z-notes/`](./stanford-cs329z-notes/) 下的 `lecture01-notes.html` 至 `lecture08-notes.html`。
+> 浏览 Stanford CS329Z 笔记：直接在浏览器中打开 [`stanford-cs329z-notes/`](./stanford-cs329z-notes/) 下的 `lecture01-notes.html` 至 `lecture09-notes.html`。
 
 ## 后续规划与目录约定
 
