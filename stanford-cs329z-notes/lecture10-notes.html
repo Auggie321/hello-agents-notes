@@ -400,6 +400,29 @@
       <div class="diagram-caption">图 1：三阶段训练数据演进——环境（Environment）通过 Rollout 产出轨迹（Trajectory），二者分别驱动 RL 与 SFT</div>
     </div>
 
+    <div class="grid-2">
+      <div class="card blue">
+        <h4>📘 SFT（Supervised Fine-Tuning，监督微调）</h4>
+        <p style="margin-bottom:6px; color:#1e3a8a;"><strong>一句话直觉：“看学霸的标准解题步骤照着抄”（模仿学习）</strong></p>
+        <ul>
+          <li><strong>怎么学</strong>：喂给完整标准轨迹（<code>思考 → 调工具 → 观察 → 下一步</code>），遮住动作让模型逐字模仿（行为克隆）。</li>
+          <li><strong>优劣</strong>：算力轻量、适合<strong>冷启动</strong>（快速学会工具格式与套路）；但易死记硬背，遇新报错易卡壳，上限受老师轨迹限制。</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <h4>🧪 RL（Reinforcement Learning，强化学习）</h4>
+        <p style="margin-bottom:6px; color:#065f46;"><strong>一句话直觉：“自己进实验室动手试错，跑通给奖、跑挂扣分”（试错探索）</strong></p>
+        <ul>
+          <li><strong>怎么学</strong>：不限中间走哪条路，只给交互环境 + 评分器（如 PPO / GRPO），靠多次 Rollout 自主探索通关。</li>
+          <li><strong>优劣</strong>：能逼出<strong>遇错自纠</strong>甚至超越示范的新解法（拉高上限）；但吃算力、依赖防作弊沙箱（防 Reward Hacking）。</li>
+        </ul>
+      </div>
+    </div>
+
+    <p style="font-size:12.6px; color:var(--muted); margin:-4px 0 12px;">
+      <strong>关系（三步接力，而非二选一）：</strong><code>Pre-training</code>（读完教科书）→ <strong><code>SFT</code></strong>（看示范冷启动，先学会怎么干活）→ <strong><code>RL</code></strong>（进实验室刷题试错，把解决难题上限拉满）。
+    </p>
+
     <div class="grid-3">
       <div class="card green">
         <h4>验证级别 1：确定性程序校验</h4>
