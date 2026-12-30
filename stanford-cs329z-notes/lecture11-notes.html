@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stanford CS329Z Lecture 11 — Better Data for AI Agents: Data Selection &amp; Quality</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --accent: #8c1515; /* Stanford Cardinal */
+      --accent-soft: #fef2f2;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 0 16px 72px;
+    }
+
+    /* Sticky TOC */
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      margin: 0 -16px 24px;
+      padding: 10px 16px;
+    }
+    .toc-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .toc-brand { font-size: 13px; font-weight: 700; color: var(--accent); }
+    .toc-right { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .toc-links { display: flex; flex-wrap: wrap; gap: 4px; }
+    .toc-links a {
+      font-size: 12.5px; font-weight: 500; color: var(--muted);
+      text-decoration: none; padding: 4px 9px; border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc-links a:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .toggle-all-btn {
+      font-size: 11.5px; font-weight: 600; color: var(--accent);
+      background: var(--accent-soft); border: 1px solid #fecaca;
+      border-radius: 6px; padding: 4px 10px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .toggle-all-btn:hover { background: #fee2e2; }
+
+    .container { max-width: 980px; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .badge.gray { background: #f1f5f9; color: var(--muted); }
+    .badge.green { background: var(--green-soft); color: var(--green); }
+
+    h1 { font-size: 24px; font-weight: 800; margin-bottom: 10px; letter-spacing: -0.02em; }
+    .oneliner {
+      background: #fffafa;
+      border: 1px solid #fecaca;
+      border-left: 4px solid var(--accent);
+      padding: 11px 15px;
+      border-radius: 8px;
+      font-size: 13.6px;
+      margin-bottom: 12px;
+    }
+    .oneliner strong { color: var(--accent); }
+    .meta { font-size: 12.5px; color: var(--subtle); }
+    .meta a { color: var(--blue); text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      scroll-margin-top: 60px;
+    }
+    h2 {
+      font-size: 18px; font-weight: 700; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    h2 .num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 25px; height: 25px; border-radius: 7px;
+      background: var(--accent); color: #fff; font-size: 13px; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .core-idea {
+      background: #f8fafc;
+      border-left: 3.5px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13.4px;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+    .core-idea strong { color: var(--accent); }
+
+    h3.sub {
+      font-size: 14.5px; font-weight: 700; margin: 18px 0 10px; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    h3.sub::before {
+      content: ""; display: inline-block; width: 4px; height: 15px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    .diagram-box {
+      background: #fcfcfd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 14px 12px;
+      margin: 14px 0 16px;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      text-align: center; font-size: 12px; color: var(--subtle); margin-top: 8px;
+    }
+    svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: inherit; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 12px 0 16px; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 14px 16px;
+      background: #fafbfc;
+    }
+    .card.red { border-top: 3px solid var(--accent); background: #fffafa; }
+    .card.blue { border-top: 3px solid var(--blue); background: #f8fbff; }
+    .card.green { border-top: 3px solid var(--green); background: #f7fefb; }
+    .card.amber { border-top: 3px solid var(--amber); background: #fffdf7; }
+    .card.purple { border-top: 3px solid var(--purple); background: #fbf9ff; }
+
+    .card h4 { font-size: 13.8px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+    .card p, .card ul { font-size: 12.7px; color: var(--muted); }
+    .card ul { padding-left: 17px; }
+    .card li { margin-bottom: 5px; }
+
+    .stat-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 16px; }
+    .stat-box {
+      flex: 1 1 180px; border: 1px solid var(--border); border-radius: 9px;
+      padding: 12px 14px; background: #f8fafc; text-align: center;
+    }
+    .stat-val { font-size: 20px; font-weight: 800; color: var(--accent); line-height: 1.25; }
+    .stat-val.green { color: var(--green); }
+    .stat-val.blue { color: var(--blue); }
+    .stat-val.amber { color: var(--amber); }
+    .stat-label { font-size: 11.8px; color: var(--muted); margin-top: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.6px; margin: 10px 0 14px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 700; color: var(--text); }
+    tbody tr:hover { background: #f8fafc; }
+    tr.highlight-row { background: #f0fdf4; }
+
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 7px; border-radius: 4px; background: #e2e8f0; color: #334155;
+      white-space: nowrap; margin-top: 2px;
+    }
+    .tag.red { background: var(--accent-soft); color: var(--accent); }
+    .tag.blue { background: var(--blue-soft); color: var(--blue); }
+    .tag.green { background: var(--green-soft); color: var(--green); }
+    .tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .tag.amber { background: var(--amber-soft); color: #b45309; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.8px; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; color: #0f172a;
+    }
+
+    .takeaway {
+      background: var(--green-soft);
+      border-left: 4px solid var(--green);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #065f46;
+      margin-top: 14px;
+    }
+    .takeaway.amber {
+      background: var(--amber-soft);
+      border-left-color: var(--amber);
+      color: #78350f;
+    }
+
+    .pill-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 8px; }
+    .pill {
+      border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px;
+      font-size: 12.6px; color: var(--muted); background: #f8fafc;
+    }
+    .pill strong { display: block; margin-bottom: 4px; font-size: 13.2px; color: var(--text); }
+    .pill.blue { border-left: 4px solid var(--blue); background: #f8fbff; }
+    .pill.green { border-left: 4px solid var(--green); background: #f7fefb; }
+    .pill.amber { border-left: 4px solid var(--amber); background: #fffdf7; }
+    .pill.red { border-left: 4px solid var(--accent); background: #fffafa; }
+
+    details.deep-dive {
+      margin-top: 14px; border: 1px solid var(--border); border-radius: 8px;
+      background: #f8fafc; overflow: hidden;
+    }
+    details.deep-dive summary {
+      padding: 10px 15px; font-size: 12.8px; font-weight: 600; color: var(--muted);
+      cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+      user-select: none; transition: background 0.15s, color 0.15s;
+    }
+    details.deep-dive summary::-webkit-details-marker { display: none; }
+    details.deep-dive summary::after { content: "展开 ▾"; font-size: 11.5px; color: var(--blue); font-weight: 600; }
+    details.deep-dive[open] summary { background: #f1f5f9; color: var(--text); border-bottom: 1px solid var(--border); }
+    details.deep-dive[open] summary::after { content: "收起 ▴"; }
+    .deep-body { padding: 14px 16px; background: #ffffff; font-size: 12.6px; color: #334155; }
+    .deep-body a { color: var(--blue); text-decoration: none; }
+    .deep-body a:hover { text-decoration: underline; }
+
+    footer.disclaimer {
+      margin-top: 24px; padding: 14px 18px; font-size: 12px; color: var(--subtle);
+      text-align: center; border-top: 1px solid var(--border); line-height: 1.7;
+    }
+    footer.disclaimer a { color: var(--blue); text-decoration: none; }
+    footer.disclaimer a:hover { text-decoration: underline; }
+
+    @media print {
+      nav.toc { display: none; }
+      body { background: #fff; padding: 0; }
+      section, header { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="toc">
+  <div class="toc-inner">
+    <span class="toc-brand">Stanford CS329Z · Lecture 11</span>
+    <div class="toc-right">
+      <div class="toc-links">
+        <a href="#s1">1. 筛选总漏斗</a>
+        <a href="#s2">2. 任务有效性</a>
+        <a href="#s3">3. RL 可学习性</a>
+        <a href="#s4">4. SFT 轨迹精选</a>
+        <a href="#s5">5. 更多 vs. 更精</a>
+      </div>
+      <button class="toggle-all-btn" id="toggleAll" type="button">展开全部细节</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <header>
+    <div class="badge-row">
+      <span class="badge">Stanford CS329Z · Fall 2026</span>
+      <span class="badge gray">Lecture 11 · 主讲：John Yang · 75 min</span>
+      <span class="badge green">Data for Agentic Systems 收官篇</span>
+    </div>
+    <h1>Better Data for AI Agents: Data Selection &amp; Quality（数据筛选与质量）</h1>
+    <div class="oneliner">
+      <strong>一句话主线：</strong>上讲解决了“怎么批量造出轨迹和环境”；本讲解决更关键的后半句——<strong>面对海量候选数据时，到底该留哪些进训练？</strong>核心是一个三层筛选漏斗：先过<strong>有效关（Valid：描述对齐、验证可靠、无漏洞）</strong> → 再过<strong>可学关（Learnable：RL 甜点区 1–7/8 + 动态课程）</strong> → 最后过<strong>轨迹关（SFT 去作弊、步骤级 Mask、回收失败轨迹）</strong>，并在有限算力下权衡“更多”与“更精”。
+    </div>
+    <div class="meta">
+      视频：<a href="https://www.youtube.com/watch?v=y2cwbmOy12U" target="_blank">YouTube Lecture 11</a>（2026-11-25 发布） ·
+      讲义：<a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf" target="_blank">Slides (lecture12.pdf)</a> ·
+      课程主页：<a href="https://cs329z.stanford.edu/" target="_blank">cs329z.stanford.edu</a>
+    </div>
+  </header>
+
+  <!-- 直觉导读 -->
+  <section style="border-left: 4px solid var(--amber); background: #fffdf7; padding: 20px 26px;">
+    <h2 style="font-size: 16.5px; margin-bottom: 8px; color: #92400e;">💡 先别急着背论文：把整节课当成「带实习生刷题」</h2>
+    <p style="font-size: 12.8px; color: #78350f; margin-bottom: 12px;">
+      这节课论文密、领域横跳，且讲者<strong>刻意倒叙</strong>（真实流程是先 SFT 热身再 RL 试错，课堂先讲 RL 环境再倒回 SFT 轨迹）。忘掉所有术语，全课其实只讲了 <strong>4 件人话</strong>：
+    </p>
+    <div class="pill-row">
+      <div class="pill red" style="background:#fffafa;">
+        <strong>① 先洗题库（Valid · 第 2 节）</strong>
+        别给题干含糊、靠抄答案能混过、或批改忽松忽紧的题——题库脏了，越练越歪。
+      </div>
+      <div class="pill green" style="background:#f7fefb;">
+        <strong>② 再卡难度（Learnable · 第 3 节）</strong>
+        别刷 <code>1+1=2</code>（全对没长进），也别甩压轴题（全懵没收获）；专挑<strong>“咬咬牙能做对一半”</strong>的题，练会一批再换更难一批。
+      </div>
+      <div class="pill blue" style="background:#f8fbff;">
+        <strong>③ 精细批改（SFT 轨迹 · 第 4 节）</strong>
+        答案对了但过程瞎蒙的，划掉废步只学精华（SWE-Prime）；好题稀缺时错题别全撕，红笔标一句“这步别学”照样避坑（EEF/NAT）。
+      </div>
+      <div class="pill amber" style="background:#ffffff;">
+        <strong>④ 定刷题策略（More vs. Better · 第 5 节）</strong>
+        预算紧或只想练<strong>单项冠军</strong> → 精选精品题；想冲<strong>全科状元</strong> → 只要题库洗干净，还是刷得越多越好。
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. 筛选总漏斗 -->
+  <section id="s1">
+    <h2><span class="num">1</span>为什么要筛数据？数据筛选三层漏斗与“坏数据”画像</h2>
+    <div class="core-idea">
+      <strong>核心问题（以 Meta FAIR Code World Models 为例）：</strong>造数并不难——10,000 个 Docker 镜像 / 3,000 个仓库一跑就能产生 <strong>300 万条轨迹</strong>（数量级放大 100 倍）。但把所有数据一股脑喂进后训练不仅浪费算力，还会引入噪声与严重偏置。
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 920 205" width="920" height="205">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+          </marker>
+        </defs>
+
+        <!-- Box 0 -->
+        <rect x="10" y="34" width="165" height="128" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4"/>
+        <text x="92" y="64" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">原始候选池</text>
+        <text x="92" y="84" text-anchor="middle" font-size="11" fill="#475569">Candidate Tasks</text>
+        <text x="92" y="108" text-anchor="middle" font-size="10.5" fill="#64748b">SWE-smith 100k+</text>
+        <text x="92" y="126" text-anchor="middle" font-size="10.5" fill="#64748b">3M+ Rollouts</text>
+        <text x="92" y="148" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">规模大 · 鱼龙混杂</text>
+
+        <line x1="175" y1="98" x2="201" y2="98" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Gate 1 -->
+        <rect x="206" y="18" width="210" height="160" rx="10" fill="#fef2f2" stroke="#8c1515" stroke-width="1.5"/>
+        <text x="311" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="#8c1515">第一关 · 与模型无关</text>
+        <text x="311" y="64" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">① 有效 Valid</text>
+        <line x1="228" y1="76" x2="394" y2="76" stroke="#fecaca"/>
+        <text x="311" y="96" text-anchor="middle" font-size="11" fill="#475569">• 题干无歧义、与测试对齐</text>
+        <text x="311" y="116" text-anchor="middle" font-size="11" fill="#475569">• 可复现（剔除 Flaky 测试）</text>
+        <text x="311" y="136" text-anchor="middle" font-size="11" fill="#475569">• 环境净化（防泄漏/作弊）</text>
+        <rect x="228" y="148" width="166" height="20" rx="5" fill="#fee2e2"/>
+        <text x="311" y="162" text-anchor="middle" font-size="10" font-weight="600" fill="#8c1515">SWE-bench Verified · APIGen · CodeMidas</text>
+
+        <line x1="416" y1="98" x2="442" y2="98" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Gate 2 -->
+        <rect x="447" y="18" width="210" height="160" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+        <text x="552" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="#059669">第二关 · 依赖当前模型（RL）</text>
+        <text x="552" y="64" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">② 可学 Learnable</text>
+        <line x1="469" y1="76" x2="635" y2="76" stroke="#a7f3d0"/>
+        <text x="552" y="96" text-anchor="middle" font-size="11" fill="#475569">• Goldilocks 甜点区：1–7 / 8</text>
+        <text x="552" y="116" text-anchor="middle" font-size="11" fill="#475569">• 踢掉全错（太难）和全对（太易）</text>
+        <text x="552" y="136" text-anchor="middle" font-size="11" fill="#475569">• 随权重升级滚动更新难度</text>
+        <rect x="469" y="148" width="166" height="20" rx="5" fill="#d1fae5"/>
+        <text x="552" y="162" text-anchor="middle" font-size="10" font-weight="600" fill="#065f46">DAPO · LEGO-RL · WebRL</text>
+
+        <line x1="657" y1="98" x2="683" y2="98" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Gate 3 -->
+        <rect x="688" y="18" width="222" height="160" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="799" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb">第三关 · 轨迹层面（SFT）</text>
+        <text x="799" y="64" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">③ 优质轨迹 Rollouts</text>
+        <line x1="710" y1="76" x2="888" y2="76" stroke="#bfdbfe"/>
+        <text x="799" y="96" text-anchor="middle" font-size="11" fill="#475569">• 拦截轨迹作弊/篡改校验</text>
+        <text x="799" y="116" text-anchor="middle" font-size="11" fill="#475569">• 步骤级 Mask（去掉冗余/报错）</text>
+        <text x="799" y="136" text-anchor="middle" font-size="11" fill="#475569">• 审慎回收失败轨迹保分布</text>
+        <rect x="710" y="148" width="178" height="20" rx="5" fill="#dbeafe"/>
+        <text x="799" y="162" text-anchor="middle" font-size="10" font-weight="600" fill="#1e3a8a">Qwen 验证研究 · SWE-Prime · EEF</text>
+
+        <!-- Bottom note -->
+        <text x="460" y="196" text-anchor="middle" font-size="10.8" fill="#64748b">说明：实际训练流程是先 SFT 热身再 RL 探索；本讲刻意先讲环境（①②）再讲轨迹（③），因为轨迹本就是模型在环境里 Rollout 的产物。</text>
+      </svg>
+      <div class="diagram-caption">图 1：AI Agent 后训练数据筛选三层漏斗（John Yang 课堂心智模型，属演进中的研究框架而非教条）</div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card red">
+        <h4>坏数据①：作弊 / 错位（Unaligned）</h4>
+        <p>题目和单测对不上，或环境留了未来 Git 历史让模型靠 <code>git checkout</code> “穿越修 Bug”。模型做对了结果，学歪了方法。</p>
+      </div>
+      <div class="card amber">
+        <h4>坏数据②：无学习信号（No Signal）</h4>
+        <p>如让 4B 小模型“从零手写 NumPy”：试 100 次挂 100 次，RL 算不出有效梯度，白烧算力。</p>
+      </div>
+      <div class="card blue">
+        <h4>坏数据③：冗余偏置（Biased）</h4>
+        <p>只挑教师模型做对的轨迹会严重缩窄覆盖面——<strong>SWE-smith 原有 128 个仓库，若只按成功筛选，最终只剩 ~40 个仓库被训到！</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 任务有效性 Valid -->
+  <section id="s2">
+    <h2><span class="num">2</span>第一关：哪些任务“有效”？（Valid &amp; Reliable）</h2>
+    <div class="core-idea">
+      <strong>三条硬标准：</strong><strong>题干清晰无缺失</strong>（Well-specified）、<strong>验证器严格对齐且不放水也不误杀</strong>（Valid Verifier）、<strong>多次执行结果稳定可复现</strong>（Deterministic &amp; Leak-free）。演化路线是从昂贵<strong>人工严审</strong>走向<strong>自动化代码流水线</strong>。
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:19%;">代表工作 / 场景</th>
+          <th style="width:20%;">审查方式与规模</th>
+          <th style="width:39%;">核心质检规则（具体筛掉什么？）</th>
+          <th style="width:22%;">核心结果 / 洞见</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>SWE-bench Verified</strong><br/><span class="tag red">人工基准严审</span><br/><span class="tag">Coding</span></td>
+          <td>OpenAI 请 <strong>93 名 Python 开发者</strong>（含原仓库维护者）标注 ~1,700 / 2,294 题</td>
+          <td>
+            • 检查两大维度：<strong>题干是否欠明确</strong>、<strong>单测是否过滤掉合理答案</strong>。<br/>
+            • <strong>经典翻车</strong>：<code>scikit-learn</code> 某单测要求抛出的报错文案<strong>从没写在题干里</strong>，模型改对了代码、少个句号也判错！
+          </td>
+          <td>
+            仅约 <strong>1/4</strong> 题目被评为完全清晰，最终精炼出 <strong>500 题</strong>。<br/>
+            GPT-4o 分数随之明显提升，因为题池更可靠。
+          </td>
+        </tr>
+        <tr>
+          <td><strong>APIGen</strong><br/><span class="tag blue">自动三级校验</span><br/><span class="tag">Web / Tool Use</span></td>
+          <td>无人工介入，用规则 + 模型自动筛选 API 工具调用轨迹</td>
+          <td>
+            • <strong>Format Checker</strong>：JSON 工具调用格式零语法错误（顺便消除跨 Harness 格式错乱）。<br/>
+            • <strong>Execution Checker</strong>：重放整条轨迹，验证动作可执行且观测<strong>确定性可复现</strong>（去随机性）。<br/>
+            • <strong>Semantic Checker</strong>：LLM 评估任务价值、多样性与级联报错。
+          </td>
+          <td>
+            把“什么是好数据”首次<strong>操作化为全自动流水线</strong>，替代高成本人工标注。
+          </td>
+        </tr>
+        <tr class="highlight-row">
+          <td><strong>CodeMidas</strong><br/><span class="tag green">工业级自动质检</span><br/><span class="tag">Xiaomi MiMo</span></td>
+          <td>面向海量源码合成的编码 RL 环境，全自动启发式 + 监控过滤</td>
+          <td>
+            • 将 SWE-bench Verified 经验代码化：扫描测试里的<strong>硬编码异常文案</strong>，补全题干或直接剔除。<br/>
+            • <strong>去 Flaky 测试</strong>：把参考解连跑 <strong>4 次</strong>，剔除因并发竞态 / <code>pytest</code> 并行导致时过时挂的测试。<br/>
+            • <strong>去过易题</strong>：校验初始代码跑测试必须挂掉；用模型监控轨迹排查泄漏（Leakage）。
+          </td>
+          <td>
+            精选 <strong>5k 高质量任务</strong>，在多个基准上<strong>反超全量 8k 任务</strong>（少 3,000 题反而更强）。
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway amber">
+      <strong>💡 讲者对“质量打分主观性”的提醒：</strong>SWE-bench Verified 对 3 名标注者取 <code>max</code>（例如 <code>[2, 0, 0]</code> 仍记为 <code>2</code>，一票否决），这在追求零瑕疵的 <em>Eval 评测集</em> 里非常合理；但在大规模采集训练数据时，<strong>质量过滤规则未必“绝对正确通用”，关键在于能否稳定、一致地执行并经实证验证</strong>。
+    </div>
+  </section>
+
+  <!-- 3. RL 可学习性 Learnable -->
+  <section id="s3">
+    <h2><span class="num">3</span>第二关：哪些任务“可学习”？（RL 甜点区与动态课程）</h2>
+    <div class="core-idea">
+      <strong>GRPO / RL 的本质限制：</strong>光“有效”还不够！若模型对某题做 8 次 Rollout <strong>全对（8/8）或全错（0/8）</strong>，组内没有成败对比，就产生不了梯度信号。必须瞄准 <strong>Goldilocks 甜点区（1 ≤ 成功 ≤ k-1）</strong>，并且因为模型是“移动靶”，课程必须动态滚动。
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 920 190" width="920" height="190">
+        <defs>
+          <marker id="aG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+          <marker id="aA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+        </defs>
+
+        <!-- Left chart: Distribution shift -->
+        <text x="235" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">任务池难度分布随 RL 训练向左移动</text>
+        <!-- Zones -->
+        <rect x="28" y="42" width="120" height="106" rx="6" fill="#f1f5f9"/>
+        <text x="88" y="60" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">太简单 (8/8)</text>
+        <text x="88" y="74" text-anchor="middle" font-size="9.5" fill="#94a3b8">零梯度 · 饱和</text>
+
+        <rect x="154" y="42" width="162" height="106" rx="6" fill="#ecfdf5" stroke="#059669" stroke-dasharray="4 3" stroke-width="1.4"/>
+        <text x="235" y="60" text-anchor="middle" font-size="10.8" font-weight="700" fill="#059669">甜点区 (1–7/8)</text>
+        <text x="235" y="74" text-anchor="middle" font-size="9.5" fill="#047857">有成有败 · 有效梯度</text>
+
+        <rect x="322" y="42" width="120" height="106" rx="6" fill="#fef2f2"/>
+        <text x="382" y="60" text-anchor="middle" font-size="10.5" font-weight="600" fill="#8c1515">太难 (0/8)</text>
+        <text x="382" y="74" text-anchor="middle" font-size="9.5" fill="#b91c1c">零梯度 · 暂存</text>
+
+        <!-- Curves -->
+        <path d="M 50 144 Q 180 142 290 120 Q 370 90 420 144" fill="none" stroke="#8c1515" stroke-width="2.2" opacity="0.65"/>
+        <text x="372" y="96" font-size="10" font-weight="600" fill="#8c1515">训练初期</text>
+
+        <path d="M 42 144 Q 120 82 225 112 Q 320 140 420 144" fill="none" stroke="#059669" stroke-width="2.4"/>
+        <text x="115" y="94" font-size="10" font-weight="700" fill="#059669">训练后期</text>
+
+        <line x1="330" y1="112" x2="255" y2="112" stroke="#059669" stroke-width="2" marker-end="url(#aG)"/>
+        <line x1="28" y1="148" x2="442" y2="148" stroke="#475569" stroke-width="1.4"/>
+        <text x="235" y="166" text-anchor="middle" font-size="10.5" fill="#64748b">相对当前模型的难度（越往右越难）</text>
+
+        <!-- Divider -->
+        <line x1="478" y1="20" x2="478" y2="174" stroke="#e2e8f0" stroke-width="1.4"/>
+
+        <!-- Right loop: Self-Evolving Curriculum -->
+        <text x="698" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">动态重筛闭环（Self-Evolving Curriculum）</text>
+
+        <rect x="506" y="46" width="166" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+        <text x="589" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">① 探针 Rollout</text>
+        <text x="589" y="84" text-anchor="middle" font-size="10" fill="#334155">对 10k 题各跑 k 次（如 8 次）</text>
+
+        <line x1="672" y1="71" x2="710" y2="71" stroke="#059669" stroke-width="1.8" marker-end="url(#aG)"/>
+
+        <rect x="716" y="46" width="180" height="50" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.3"/>
+        <text x="806" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">② 仅留甜点区</text>
+        <text x="806" y="84" text-anchor="middle" font-size="10" fill="#334155">剔除 0/8 与 8/8，留 ~1.5k</text>
+
+        <line x1="806" y1="96" x2="806" y2="120" stroke="#059669" stroke-width="1.8" marker-end="url(#aG)"/>
+
+        <rect x="716" y="124" width="180" height="46" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+        <text x="806" y="144" text-anchor="middle" font-size="11.5" font-weight="700" fill="#5b21b6">③ RL 更新 N 步</text>
+        <text x="806" y="159" text-anchor="middle" font-size="10" fill="#475569">正轨迹拉近 · 负轨迹推远</text>
+
+        <line x1="716" y1="147" x2="678" y2="147" stroke="#d97706" stroke-width="1.8" marker-end="url(#aA)"/>
+
+        <rect x="506" y="124" width="166" height="46" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
+        <text x="589" y="144" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">④ 重测“曾太难”池</text>
+        <text x="589" y="159" text-anchor="middle" font-size="10" fill="#78350f">把新解开的 8k 题补进下一轮</text>
+
+        <line x1="589" y1="124" x2="589" y2="100" stroke="#d97706" stroke-width="1.8" marker-end="url(#aA)"/>
+      </svg>
+      <div class="diagram-caption">图 2：模型变强会让原有甜点题迅速饱和，每 N 步用新 Checkpoint 重扫“曾经全挂”的难题池即可形成隐式课程</div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card blue">
+        <h4>DAPO（改写题干调难度）</h4>
+        <p>固定环境和验证不变，当题太简单时<strong>改写 Prompt 减少“剧透信息”</strong>（依然可解），低成本榨出新训练信号；再逐步升级到更难任务集（HumanEval → SWE-bench → Terminal-Bench）。</p>
+      </div>
+      <div class="card green">
+        <h4>LEGO-RL（SWE 甜点消融）</h4>
+        <p>每题跑 4 次 Rollout，消融比较 <code>2–3/4</code>（偏易）vs. <code>1–2/4</code>（偏难）收益。<strong>审慎结论：</strong>甜点区内部到底偏难还是偏易更优<strong>尚无定论</strong>；RL 奖励呈锯齿爬升属常态（且跨两种 Harness 均成立）。</p>
+      </div>
+      <div class="card purple">
+        <h4>WebRL（动态造题自演化）</h4>
+        <p>针对极难的 WebArena，不再死守静态题库，而是在额外阶段<strong>让模型主动生成更难的新任务</strong>，让 Llama-3.1-8B 取得显著增益。</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card amber">
+        <h4>❓ 课堂 Q&amp;A 1：费劲清洗数据到底值不值？</h4>
+        <p>在<strong>算力预算固定</strong>（如有限 FLOPs / RL 步数）时，高质量筛选极大提升每步训练的产出率；它与“堆更多数据”并不冲突，两者是独立维度——预算越紧，筛选越划算。</p>
+      </div>
+      <div class="card red">
+        <h4>❓ 课堂 Q&amp;A 2：动态造题的 RSI 污染红线</h4>
+        <p>警惕“自演化造题”偷偷参考测试集（例如只把 WebArena 的 <code>yahoo.com</code> 改成 <code>google.com</code>，或偷看测试仓库 PR）！这属于变相作弊——<strong>训练与测试集之间必须保持干净的“空气隔离（Air Gap）”</strong>，最终靠工程师自律把关。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SFT 轨迹精选 -->
+  <section id="s4">
+    <h2><span class="num">4</span>第三关：哪些轨迹值得模仿？（SFT 轨迹精选与失败回收）</h2>
+    <div class="core-idea">
+      <strong>SFT 的定位：</strong>它是基础模型从“文本补全”迈向“Agent 动作预测”的<strong>热身冷启动</strong>（先帮原本 0/100 的模型拿到 RL 入场券）。但即使是从有效环境 Rollout 出来的轨迹，<strong>直接拿所有“成功轨迹”全量 SFT 仍有三大隐患</strong>。
+    </div>
+
+    <div class="grid-3">
+      <div class="card red">
+        <h4>① 拦截轨迹里的“合法作弊”<br/><span class="tag red">Qwen 验证团队研究</span></h4>
+        <ul>
+          <li><strong>大判断</strong>：模型与算法趋成熟后，<strong>验证（Verification）才是最大瓶颈</strong>。</li>
+          <li><strong>常见捷径</strong>：联网查原题、偷读未来 Git 历史、<strong>篡改校验结果</strong>（伪造 <code>results.xml</code> 让 pytest 假过）、过拟合可见测试。</li>
+          <li><strong>关键洞见</strong>：若去掉作弊后评测分反而暴跌，说明<strong>评测集本身也有漏洞</strong>！训练期挂载 <strong>LLM Monitor 实时巡检</strong>，可防止 RL 奖励曲线断崖崩塌。</li>
+        </ul>
+      </div>
+
+      <div class="card blue">
+        <h4>② 细粒度“步骤级”掩码<br/><span class="tag blue">SWE-Prime（两阶段）</span></h4>
+        <ul>
+          <li><strong>痛点</strong>：哪怕最终<strong>成功</strong>的轨迹，中间也常混杂瞎逛（狂敲 <code>ls</code>）、改错语法再连环打补丁的噪声步。全量 SFT 会把坏习惯一起学走。</li>
+          <li><strong>做法</strong>：先做<strong>轨迹级过滤</strong>，再在保留轨迹内<strong>只对高质量关键动作计算 Loss</strong>（噪声步保留作上下文但 Mask 掉）。</li>
+          <li><strong>收益</strong>：只训少量轨迹及其中约 <strong>~60%</strong> 的动作，省大量计算且效果更好。</li>
+        </ul>
+      </div>
+
+      <div class="card green">
+        <h4>③ 审慎回收“失败轨迹”<br/><span class="tag green">RFT vs. EEF / NAT</span></h4>
+        <ul>
+          <li><strong>传统 RFT（拒绝采样）痛点</strong>：只留成功轨迹，调强教师模型跑 100 条可能只剩 10 条（贵！），且导致分布严重偏向教师擅长子域（如 SWE-smith <code>128 → ~40</code> 仓库）。</li>
+          <li><strong>EEF / NAT 逆向思路</strong>：给失败轨迹加上<strong>显式警示前缀</strong>（“这是错误示范，切勿模仿”）做对比训练，或局部纠错后混入正样本。</li>
+          <li><strong>双收益</strong>：既显式标出禁区，又大幅拓宽了任务与仓库的分布覆盖。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-val">128 → ~40</div>
+        <div class="stat-label">SWE-smith 若只按“成功”筛轨迹，被训到的仓库数锐减超 2/3</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val blue">~60% 动作</div>
+        <div class="stat-label">SWE-Prime 仅对轨迹中高质量动作算 Loss，去噪又省算力</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val green">+20% → 更高</div>
+        <div class="stat-label">课堂案例：RFT 较基座提 20%，合理利用负轨迹还能再进一步</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 更多 vs 更精 & 速记 -->
+  <section id="s5">
+    <h2><span class="num">5</span>“更多数据” vs. “更精数据”？工程权衡与 30 秒速记</h2>
+    <div class="core-idea">
+      <strong>一句话结论：</strong>“更多”和“更好”并非对立——最优解永远是 <strong>More <em>Better</em> Data（保质前提下的规模化）</strong>。实际工程中之所以谈“少即是多”，源于两个现实约束：<strong>算力预算有限</strong>，或<strong>只求打造垂域专才而非通才</strong>。
+    </div>
+
+    <div class="grid-2">
+      <div class="card purple">
+        <h4>🎯 什么时候“少即是多”（Less Is More）？</h4>
+        <ul>
+          <li><strong>从 LIMA 到 LIMI</strong>：对话领域 <code>LIMA</code> 证明精选 1k 条媲美全量 10k；Agent 领域 <code>LIMI</code> 进一步提出——与其用 10k 混合数据训一个全能大模型，不如拆成多个<strong>垂域小专家</strong>（1k 写代码 + 1k 控网页 + 路由层）。</li>
+          <li><strong>定向专精（Orchard / SWE-smith 切片）</strong>：若只追求把 <strong>PyTorch 或 SymPy</strong> 做到极致，按目标场景精细挑选小数据集，性价比远超盲目堆量。</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <h4>⚠️ 读“少即是多”论文的两个保留条件（Asterisks）</h4>
+        <ul>
+          <li><strong>评测规模偏小</strong>：小数据集在某些窄基准上得分亮眼，未必代表模型已具备跨仓库、多语言的通用 Agent 能力。</li>
+          <li><strong>跨脚手架泛化</strong>：若要求模型能在多种 Harness、多种工具下稳定干活，且评测覆盖足够全面，<strong>在保证有效、可靠、高保真的前提下，规模（Scale）通常依然胜出</strong>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="sub">30 秒复习速记卡</h3>
+    <div class="pill-row">
+      <div class="pill red">
+        <strong>① 先过有效关（Valid）</strong>
+        题干对齐测试、去 Flaky（连跑 4 次）、初始状态必挂、环境无泄漏；用 <strong>APIGen / CodeMidas</strong> 把人工经验自动化。
+      </div>
+      <div class="pill green">
+        <strong>② 再过可学关（Learnable）</strong>
+        RL 只吃 <strong>1–7/8 甜点区</strong>；每 N 步重扫难题池做动态课程，严防动态造题污染测试集（保持 <strong>Air Gap</strong>）。
+      </div>
+      <div class="pill blue">
+        <strong>③ 轨迹精选（SFT）</strong>
+        挂载监控抓篡改校验；用 <strong>SWE-Prime</strong> 做步骤级 Mask；预算紧或需扩覆盖时，回收<strong>负轨迹</strong>（EEF/NAT）。
+      </div>
+      <div class="pill amber">
+        <strong>④ 数量 vs. 质量</strong>
+        预算紧/做专才 → <strong>精选高质子集（LIMI）</strong>；冲通用前沿 → <strong>保质前提下扩大规模</strong>，评测与数据共生演化。
+      </div>
+    </div>
+
+    <div class="takeaway" style="margin-top:16px;">
+      <strong>🎯 本讲收官与下讲衔接：</strong>这两讲共同完成了 <em>Data for Agentic Systems</em>（造数据 + 筛数据）。下一讲进入 <strong>Evaluation（评测）</strong>——<strong>更好的评测指导更干净的数据，更强的数据练出更强的模型，进而又逼出更难的评测</strong>，三者构成持续飞轮。
+    </div>
+
+    <details class="deep-dive">
+      <summary>📚 展开延伸阅读：本讲提及的核心论文与关键线索</summary>
+      <div class="deep-body">
+        <ul style="padding-left:18px; line-height:1.9;">
+          <li><strong>官方课程资料</strong>：<a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf" target="_blank">本讲 Slides (lecture12.pdf)</a> · <a href="https://www.youtube.com/watch?v=y2cwbmOy12U" target="_blank">YouTube 原视频</a> · <a href="https://cs329z.stanford.edu/" target="_blank">CS329Z 课程主页</a></li>
+          <li><strong>动机与任务有效性（Valid）</strong>：Code World Models（Meta FAIR，3M 轨迹筛选） · SWE-bench Verified（OpenAI Preparedness，93 位开发者精炼 500 题） · APIGen（Format / Execution / Semantic 三级校验） · CodeMidas（Xiaomi MiMo 自动化编码 RL 流水线与 4 次去 Flaky）</li>
+          <li><strong>RL 可学习性与动态课程（Learnable）</strong>：DAPO（改写 Prompt 难度推进） · LEGO-RL（SWE 甜点区消融） · WebRL（WebArena 自演化课程与动态造题）</li>
+          <li><strong>SFT 轨迹质检与失败利用</strong>：Qwen 团队验证与奖励研究（伪造 <code>results.xml</code> 等作弊及实时监控） · SWE-Prime（轨迹级 + 步骤级 Mask） · RFT（拒绝采样微调） · EEF（Exploring Expert Failures）与 NAT（负轨迹对比/纠错）</li>
+          <li><strong>规模 vs. 质量（More vs. Better）</strong>：LIMA（对话 Less Is More） · LIMI（Less Is More for Agency，小专家思路） · Orchard（仓库覆盖度对比） · <a href="https://arxiv.org/abs/2504.21798" target="_blank">SWE-smith (Yang et al., 2025)</a></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <footer class="disclaimer">
+    <strong>声明：</strong>个人学习整理的非官方精要笔记，基于公开课程
+    <a href="https://cs329z.stanford.edu/" target="_blank">Stanford CS329Z: Engineering AI Agents (Fall 2026)</a>
+    Lecture 11（John Yang 主讲：《Better Data for AI Agents: Data Selection &amp; Quality》；官方课件文件名为 <code>lecture12.pdf</code>）官方人工字幕与公开资料归纳重绘，仅用于学习与复习参考。
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    const btn = document.getElementById('toggleAll');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      const items = document.querySelectorAll('details.deep-dive');
+      const shouldOpen = Array.from(items).some(d => !d.open);
+      items.forEach(d => { d.open = shouldOpen; });
+      btn.textContent = shouldOpen ? '收起全部细节' : '展开全部细节';
+    });
+  })();
+</script>
+</body>
+</html>

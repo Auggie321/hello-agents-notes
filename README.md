@@ -11,7 +11,7 @@ hello-agents-notes/
 │  ├─ 第一部分/                   # 第 1–3 章：智能体基础、发展史、LLM 基础
 │  ├─ 第二部分/                   # 第 4–7 章：经典范式、低代码平台、框架实践与自建框架
 │  └─ ai_practicePlan/            # 15 天手写 Agent 实战计划（Day 1–3 已完成）
-├─ stanford-cs329z-notes/         # Stanford CS329Z 课程精要笔记（Lecture 1–10 + Guest Lecture）
+├─ stanford-cs329z-notes/         # Stanford CS329Z 课程精要笔记（Lecture 1–11 + Guest Lecture）
 │  ├─ lecture01-notes.html        # Lecture 1：AI Agents 导论与全景
 │  ├─ lecture02-notes.html        # Lecture 2：LLMs for Agent Builders & Context Engineering
 │  ├─ lecture03-notes.html        # Lecture 3：RAG 核心精要（BM25 到 Agentic RAG）
@@ -22,6 +22,7 @@ hello-agents-notes/
 │  ├─ lecture08-notes.html        # Lecture 8：多智能体系统（何时有益、编排通信协调与失败模式）
 │  ├─ lecture09-notes.html        # Lecture 9：优化 Agent（提示词优化 GEPA/MIPROv2 vs. 权重优化 GRPO/在线蒸馏）
 │  ├─ lecture10-notes.html        # Lecture 10：AI Agent 需要什么数据（轨迹/环境、五大造数路线与四大陷阱）
+│  ├─ lecture11-notes.html        # Lecture 11：数据筛选与质量（Valid/Learnable/轨迹精选与 More vs. Better）
 │  └─ guest-lecture-terminal-bench-notes.html  # Guest Lecture：Terminal-Bench: Evaluating AI Agents（Alex Shaw & Ryan Marten）
 └─ README.md                      # 仓库总览（本文件）
 ```
@@ -32,7 +33,7 @@ hello-agents-notes/
 | --- | --- | --- | --- | --- |
 | **Hello-Agents 教程笔记** | Datawhale《从零开始构建智能体》 | 章节习题答案、XMind 复习脑图、Python 代码实验 | 第一部分（1–3 章）、第二部分（4–7 章） | [hello-agents/README.md](./hello-agents/README.md) |
 | **15 天手写 Agent 实战** | 零框架手写核心模块练习 | 计划表、流程图、术语表、可运行 Python Demo、测试集 | Day 1–3（Minimal Agent / LLM Client / Rule Router） | [ai-agent-15-day-learning-plan.md](./hello-agents/ai_practicePlan/ai-agent-15-day-learning-plan.md) |
-| **Stanford CS329Z 笔记** | Stanford CS329Z: Engineering AI Agents | 独立交互式 HTML 精要笔记 | Lecture 1–10 + Guest Lecture | [stanford-cs329z-notes/](./stanford-cs329z-notes/) |
+| **Stanford CS329Z 笔记** | Stanford CS329Z: Engineering AI Agents | 独立交互式 HTML 精要笔记 | Lecture 1–11 + Guest Lecture | [stanford-cs329z-notes/](./stanford-cs329z-notes/) |
 
 ## Stanford CS329Z 课程笔记目录
 
@@ -49,6 +50,7 @@ hello-agents-notes/
 | **Lecture 9** | 优化 AI Agent：提示词 vs. 权重 | 最后一公里适配、Few-shot 自举、OPRO/MIPROv2/TextGrad/GEPA、SFT/PPO vs. GRPO/在线蒸馏、DGM & Auto-Research、BetterTogether 策略选型 | [lecture09-notes.html](./stanford-cs329z-notes/lecture09-notes.html) |
 | **Guest Lecture** | Terminal-Bench: Evaluating AI Agents（Alex Shaw &amp; Ryan Marten） | Evals 即真相、Terminal-Bench（bash 统御一切）与 Harbor 框架、任务/环境/验证器编写法则、隔离防 Reward Hacking、6 步 QA 与 `rerun/regrade/reuse` 版本治理 | [guest-lecture-terminal-bench-notes.html](./stanford-cs329z-notes/guest-lecture-terminal-bench-notes.html) |
 | **Lecture 10** | What Data Do AI Agents Need?（John Yang） | 教科书 vs. 湿实验室、轨迹（SFT）与环境（RL）、五大造数路线（Mind2Web/SWE-rebench/AgentTrek/Synatra/OS-Genesis/SWE-smith/DreamGym）、四大训练陷阱（Reward Hacking/背题污染/脚手架过拟合/倒 U 模式坍缩） | [lecture10-notes.html](./stanford-cs329z-notes/lecture10-notes.html) |
+| **Lecture 11** | Better Data for AI Agents: Data Selection & Quality（John Yang） | 三层筛选漏斗（Valid/Learnable/优质轨迹）、SWE-bench Verified/APIGen/CodeMidas、RL 甜点区（1–7/8）与动态课程（DAPO/LEGO-RL/WebRL）、Qwen 验证监控/SWE-Prime 步骤级 Mask/EEF 回收负轨迹、LIMI 专才 vs. 保质规模化 | [lecture11-notes.html](./stanford-cs329z-notes/lecture11-notes.html) |
 
 ## 快速运行代码示例
 
@@ -65,7 +67,7 @@ python .\hello-agents\ai_practicePlan\day2\examples\json_output_demo.py --mock
 python .\hello-agents\ai_practicePlan\day3\02_routing\rule_router.py
 ```
 
-> 浏览 Stanford CS329Z 笔记：直接在浏览器中打开 [`stanford-cs329z-notes/`](./stanford-cs329z-notes/) 下的 `lecture01-notes.html` 至 `lecture10-notes.html` 及嘉宾串讲 `guest-lecture-terminal-bench-notes.html`。
+> 浏览 Stanford CS329Z 笔记：直接在浏览器中打开 [`stanford-cs329z-notes/`](./stanford-cs329z-notes/) 下的 `lecture01-notes.html` 至 `lecture11-notes.html` 及嘉宾串讲 `guest-lecture-terminal-bench-notes.html`。
 
 ## 后续规划与目录约定
 
